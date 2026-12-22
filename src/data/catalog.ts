@@ -13,6 +13,8 @@ export interface CatalogItem {
   createdAt: string;
   is3D?: boolean;
   isStarter?: boolean;
+  isWalkIn?: boolean;
+  githubUrl?: string;
   posterUrl?: string;
   videoUrl?: string;
   accent: [string, string, string];
@@ -188,6 +190,8 @@ function makeItem(
     tags?: string[];
     is3D?: boolean;
     isStarter?: boolean;
+    isWalkIn?: boolean;
+    githubUrl?: string;
     poster?: string;
     video?: string;
     visualStyle: CatalogItem["visualStyle"];
@@ -201,6 +205,21 @@ function makeItem(
     "scroll",
   ];
   const accent = PALETTES[idx % PALETTES.length];
+  const resolvedPoster = raw.poster
+    ? raw.poster.startsWith("/") || raw.poster.startsWith("http")
+      ? raw.poster
+      : `${R2_BASE}/${raw.poster}`
+    : raw.kind === "templates"
+      ? `${R2_BASE}/${slug}-poster.w828.webp`
+      : undefined;
+  const resolvedVideo = raw.video
+    ? raw.video.startsWith("/") || raw.video.startsWith("http")
+      ? raw.video
+      : `${R2_BASE}/${raw.video}`
+    : raw.kind === "templates" && !raw.isWalkIn
+      ? `${R2_BASE}/${slug}.mp4`
+      : undefined;
+
   return {
     id: `${raw.kind}-${slug}`,
     slug,
@@ -214,8 +233,10 @@ function makeItem(
     createdAt: `2026-${String(12 - (idx % 9)).padStart(2, "0")}-${String(28 - (idx % 20)).padStart(2, "0")}`,
     is3D: raw.is3D,
     isStarter: raw.isStarter,
-    posterUrl: raw.poster ? `${R2_BASE}/${raw.poster}` : undefined,
-    videoUrl: raw.video ? `${R2_BASE}/${raw.video}` : undefined,
+    isWalkIn: raw.isWalkIn,
+    githubUrl: raw.githubUrl,
+    posterUrl: resolvedPoster,
+    videoUrl: resolvedVideo,
     accent,
     visualStyle: raw.visualStyle,
     prompt: buildPrompt({
@@ -248,6 +269,8 @@ const RAW_TEMPLATES: Array<{
   video?: string;
   is3D?: boolean;
   isStarter?: boolean;
+  isWalkIn?: boolean;
+  githubUrl?: string;
   tags?: string[];
 }> = [
   {
@@ -605,6 +628,79 @@ const RAW_TEMPLATES: Array<{
     isStarter: true,
     tags: ["background", "aurora", "webgl", "luminous"],
   },
+  // 6 Open-Source Walk-In Skill Templates (MIT — Motionsites-AI/walk-in-skill)
+  {
+    title: "Bakery Tour",
+    slug: "bakery-tour",
+    category: "Walk-In",
+    description:
+      "Walk through a Paris bakery. Flip the light and oven switches, follow the minimap and fill a croissant box — full MIT open-source walk-in prompt.",
+    poster: "/walk-in/bakery-tour.webp",
+    is3D: true,
+    isWalkIn: true,
+    githubUrl: "https://github.com/Motionsites-AI/bakery-tour",
+    tags: ["walk-in", "scroll-scrub", "interactive", "minimap", "open-source"],
+  },
+  {
+    title: "Gym Flythrough",
+    slug: "gym-flythrough",
+    category: "Walk-In",
+    description:
+      "Scrolling flies a camera down a dark copper gym floor, past showcase cards and up to an overhead view of the whole space — full MIT walk-in prompt.",
+    poster: "/walk-in/gym-flythrough.webp",
+    is3D: true,
+    isWalkIn: true,
+    githubUrl: "https://github.com/Motionsites-AI/gym-flythrough",
+    tags: ["walk-in", "flythrough", "scroll-video", "open-source"],
+  },
+  {
+    title: "Ghost Gallery",
+    slug: "ghost-gallery",
+    category: "Walk-In",
+    description:
+      "Walk a curved, candle-lit Three.js hall of ghost paintings by scroll or drag. Open a print, pick its options and add it to the bag.",
+    poster: "/walk-in/ghost-gallery.webp",
+    is3D: true,
+    isWalkIn: true,
+    githubUrl: "https://github.com/Motionsites-AI/ghost-gallery",
+    tags: ["walk-in", "threejs", "gallery", "3d-room", "open-source"],
+  },
+  {
+    title: "Chaverse Tea House",
+    slug: "chaverse-tea-house",
+    category: "Walk-In",
+    description:
+      "A short film walks down a lantern-lit lane into a Japanese tea house, then six teas switch with an ink-brush sweep and falling petals.",
+    poster: "/walk-in/chaverse-tea-house.webp",
+    is3D: true,
+    isWalkIn: true,
+    githubUrl: "https://github.com/Motionsites-AI/chaverse-tea-house",
+    tags: ["walk-in", "tea-house", "ink-brush", "product-slider", "open-source"],
+  },
+  {
+    title: "Barbershop Walk-In",
+    slug: "barbershop-walk-in",
+    category: "Walk-In",
+    description:
+      "Scrolling walks you from the night street, through the brass doors and down the aisle to the barber's chair, then slides into a full landing page.",
+    poster: "/walk-in/barbershop-walk-in.webp",
+    is3D: true,
+    isWalkIn: true,
+    githubUrl: "https://github.com/Motionsites-AI/barbershop-walk-in",
+    tags: ["walk-in", "scroll-scrub", "local-business", "open-source"],
+  },
+  {
+    title: "Alpine Tower Ride",
+    slug: "alpine-tower-ride",
+    category: "Walk-In",
+    description:
+      "Scrolling rides the elevator of a glass-and-timber alpine tower from the lobby to the penthouse and rooftop pool with floor counters and labels.",
+    poster: "/walk-in/alpine-tower-ride.webp",
+    is3D: true,
+    isWalkIn: true,
+    githubUrl: "https://github.com/Motionsites-AI/alpine-tower-ride",
+    tags: ["walk-in", "elevator", "architecture", "real-estate", "open-source"],
+  },
 ];
 
 export const TEMPLATES: CatalogItem[] = RAW_TEMPLATES.map((t, i) =>
@@ -901,7 +997,7 @@ export function getItemById(id: string): CatalogItem | undefined {
 }
 
 export const CATEGORY_FILTERS: Record<CatalogKind, string[]> = {
-  templates: ["All", "Landing Page", "Hero Section", "Portfolio", "Ecommerce", "3D Website", "Background"],
+  templates: ["All", "Walk-In", "Landing Page", "Hero Section", "Portfolio", "Ecommerce", "3D Website", "Background"],
   components: ["All", "Button", "Navigation", "Card", "Input", "Loader", "3D", "Text", "Background"],
   shaders: ["All", "Glass", "Solid", "Smoke", "ASCII", "Paper", "Light", "Pixel", "Particles"],
   sections: ["All", "Features", "Contact", "CTA", "Footer"],
@@ -909,7 +1005,8 @@ export const CATEGORY_FILTERS: Record<CatalogKind, string[]> = {
 };
 
 export const LIBRARY_COUNTS = {
-  templates: 209,
+  templates: 215,
+  walkIn: 6,
   components: 159,
   shaders: 277,
   sections: 41,

@@ -42,6 +42,22 @@ export interface CopyEventRecord {
   copiedAt: string;
 }
 
+export interface CustomTemplateEditRecord {
+  id: string;
+  templateSlug: string;
+  brandTitle: string;
+  eyebrow: string;
+  headline: string;
+  subtitle: string;
+  primaryCta: string;
+  secondaryCta: string;
+  bgColor: string;
+  accentColor: string;
+  accentSecondary: string;
+  customNotes: string;
+  updatedAt: string;
+}
+
 export interface DatabaseSchema {
   users: UserRecord[];
   sessions: SessionRecord[];
@@ -49,6 +65,7 @@ export interface DatabaseSchema {
   newsletter: NewsletterRecord[];
   studioRequests: StudioRequestRecord[];
   copyEvents: CopyEventRecord[];
+  customEdits: CustomTemplateEditRecord[];
 }
 
 const DATA_DIR = path.join(process.cwd(), "data");
@@ -61,6 +78,7 @@ const DEFAULT_DB: DatabaseSchema = {
   newsletter: [],
   studioRequests: [],
   copyEvents: [],
+  customEdits: [],
 };
 
 let writeQueue: Promise<void> = Promise.resolve();
@@ -86,6 +104,7 @@ export async function readDb(): Promise<DatabaseSchema> {
       newsletter: parsed.newsletter ?? [],
       studioRequests: parsed.studioRequests ?? [],
       copyEvents: parsed.copyEvents ?? [],
+      customEdits: parsed.customEdits ?? [],
     };
   } catch {
     return { ...DEFAULT_DB };

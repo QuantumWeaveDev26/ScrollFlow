@@ -5,23 +5,24 @@ import {
   getCatalogByKind,
   type CatalogKind,
 } from "@/data/catalog";
+import { readWalkInDocs, readWalkInPrompt } from "@/data/walkIn";
 
 const SERVER_INFO = {
   name: "scrolltide-mcp",
-  version: "1.0.0",
+  version: "1.1.0",
 };
 
 const MCP_TOOLS = [
   {
     name: "search_library",
     description:
-      "Search Scrolltide templates, interactive components, GPU shaders, page sections, and UI app screens.",
+      "Search Scrolltide templates (including Walk-In Skill sites), interactive components, GPU shaders, page sections, and UI app screens.",
     inputSchema: {
       type: "object",
       properties: {
         query: {
           type: "string",
-          description: "Search keywords (e.g. '3D hero', 'glass', 'footer', 'dashboard')",
+          description: "Search keywords (e.g. 'walk-in', '3D hero', 'glass', 'footer', 'dashboard')",
         },
         kind: {
           type: "string",
@@ -38,14 +39,29 @@ const MCP_TOOLS = [
   {
     name: "get_prompt",
     description:
-      "Fetch the full AI rebuild prompt and starter React/Next.js source code for a specific Scrolltide item by slug or id.",
+      "Fetch the full AI rebuild prompt (including verbatim 15KB-37KB Walk-In Skill prompts) and starter React/Next.js source code for any Scrolltide item.",
     inputSchema: {
       type: "object",
       required: ["slug"],
       properties: {
         slug: {
           type: "string",
-          description: "Item slug (e.g. 'rotunda', 'etale', 'lens-drops', 'vase')",
+          description: "Item slug (e.g. 'bakery-tour', 'barbershop-walk-in', 'rotunda', 'etale', 'lens-drops')",
+        },
+      },
+    },
+  },
+  {
+    name: "get_walk_in_skill",
+    description:
+      "Return the bundled Motionsites-AI Walk-In Skill instructions (SKILL.md, scrub.md, media.md).",
+    inputSchema: {
+      type: "object",
+      properties: {
+        doc: {
+          type: "string",
+          enum: ["skill", "scrub", "media"],
+          description: "Which Walk-In reference document to retrieve (default: skill)",
         },
       },
     },
@@ -136,6 +152,24 @@ export async function POST(req: Request) {
         });
       }
 
+      if (toolName === "get_walk_in_skill") {
+        const docs = readWalkInDocs();
+        const which = String(args.doc ?? "skill");
+        const text =
+          which === "scrub"
+            ? docs.scrubMd
+            : which === "media"
+              ? docs.mediaMd
+              : docs.skillMd;
+        return jsonResponse({
+          jsonrpc: "2.0",
+          id,
+          result: {
+            content: [{ type: "text", text }],
+          },
+        });
+      }
+
       if (toolName === "search_library") {
         const q = String(args.query ?? "").trim().toLowerCase();
         const kind = args.kind as CatalogKind | undefined;
@@ -157,6 +191,7 @@ export async function POST(req: Request) {
           title: i.title,
           category: i.category,
           description: i.description,
+          githubUrl: i.githubUrl,
           tags: i.tags,
         }));
 
@@ -194,6 +229,10 @@ export async function POST(req: Request) {
           });
         }
 
+        const fullPrompt = found.isWalkIn
+          ? readWalkInPrompt(found.slug) || found.prompt
+          : found.prompt;
+
         return jsonResponse({
           jsonrpc: "2.0",
           id,
@@ -207,8 +246,9 @@ export async function POST(req: Request) {
                     slug: found.slug,
                     kind: found.kind,
                     category: found.category,
+                    githubUrl: found.githubUrl,
                     tags: found.tags,
-                    prompt: found.prompt,
+                    prompt: fullPrompt,
                     sourceCode: found.sourceCode,
                   },
                   null,

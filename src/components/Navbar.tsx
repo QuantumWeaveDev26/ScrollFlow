@@ -7,11 +7,12 @@ import { useAuth } from "./AuthProvider";
 
 const NAV_ITEMS = [
   { label: "Library", href: "/templates" },
+  { label: "Walk-In", href: "/walk-in", isNew: true },
   { label: "Components", href: "/components" },
   { label: "Shaders", href: "/shaders" },
   { label: "Sections", href: "/sections" },
   { label: "UI", href: "/ui" },
-  { label: "MCP", href: "/mcp", isNew: true },
+  { label: "MCP", href: "/mcp" },
   { label: "eBook", href: "/ebook" },
   { label: "FAQ", href: "/faq" },
   { label: "Contact", href: "/contact" },

@@ -117,6 +117,7 @@ export default function HomePage() {
         showSort
         showStudioCard
         crossLinks={[
+          { label: "Walk-In Skill →", href: "/walk-in" },
           { label: "Components →", href: "/components" },
           { label: "Sections →", href: "/sections" },
           { label: "UI →", href: "/ui" },
@@ -124,6 +125,7 @@ export default function HomePage() {
         ]}
         categories={[
           "All",
+          "Walk-In",
           "Landing Page",
           "Hero Section",
           "Portfolio",

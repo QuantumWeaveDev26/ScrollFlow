@@ -4,6 +4,7 @@ import { SiteShell } from "@/components/SiteShell";
 import { PreviewArtwork } from "@/components/PreviewArtwork";
 import { TemplateDetailActions } from "@/components/TemplateDetailActions";
 import { TEMPLATES, getTemplateBySlug } from "@/data/catalog";
+import { readWalkInPrompt } from "@/data/walkIn";
 
 export function generateStaticParams() {
   return TEMPLATES.map((t) => ({ slug: t.slug }));
@@ -31,6 +32,8 @@ export default async function TemplateDetailPage({
   const { slug } = await params;
   const item = getTemplateBySlug(slug);
   if (!item) notFound();
+
+  const verbatimPrompt = item.isWalkIn ? readWalkInPrompt(item.slug) : null;
 
   const related = TEMPLATES.filter(
     (t) => t.slug !== item.slug && t.category === item.category
@@ -62,10 +65,14 @@ export default async function TemplateDetailPage({
 
           {/* Header */}
           <div style={{ maxWidth: 820 }}>
-            <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 14 }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 14, flexWrap: "wrap" }}>
               <span className="mono-tag">{item.category}</span>
               <span className={item.is3D ? "badge-3d" : "badge-open"}>
-                {item.is3D ? "3D Collection · Open Access" : "Open Access"}
+                {item.isWalkIn
+                  ? "Walk-In Skill · MIT Open Source"
+                  : item.is3D
+                    ? "3D Collection · Open Access"
+                    : "Open Access"}
               </span>
             </div>
             <h1 className="st-section-title">{item.title}</h1>
@@ -89,8 +96,8 @@ export default async function TemplateDetailPage({
             <PreviewArtwork item={item} animate priority />
           </div>
 
-          {/* Prompt & Download Actions */}
-          <TemplateDetailActions item={item} />
+          {/* Prompt, Live Template Editor & Download Actions */}
+          <TemplateDetailActions item={item} verbatimPrompt={verbatimPrompt} />
 
           {/* Stack Tags */}
           <div style={{ marginTop: 32 }}>
