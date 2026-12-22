@@ -1,25 +1,25 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { SiteShell } from "@/components/SiteShell";
 import { PreviewArtwork } from "@/components/PreviewArtwork";
 import { TEMPLATES } from "@/data/catalog";
 import { MCP_TABS, MCP_GOOD_TO_KNOW } from "@/data/content";
 
+const subscribeEmpty = () => () => {};
+
 export default function McpPage() {
   const [activeTabId, setActiveTabId] = useState(MCP_TABS[0].id);
-  const [origin, setOrigin] = useState("https://your-domain.com");
+  const origin = useSyncExternalStore(
+    subscribeEmpty,
+    () => window.location.origin,
+    () => "https://your-domain.com"
+  );
   const [copied, setCopied] = useState(false);
   const [testQuery, setTestQuery] = useState("3D hero");
   const [testOutput, setTestOutput] = useState<string | null>(null);
   const [testing, setTesting] = useState(false);
-
-  useEffect(() => {
-    if (typeof window !== "undefined") {
-      setOrigin(window.location.origin);
-    }
-  }, []);
 
   const activeTab = MCP_TABS.find((t) => t.id === activeTabId) ?? MCP_TABS[0];
   const resolvedSnippet = activeTab.snippet.replaceAll("https://your-domain.com", origin);

@@ -518,6 +518,14 @@ const RAW_TEMPLATES: Array<{
       "Curved gallery wall perspective hero where showcase cards bend softly across a 3D cylindrical plane.",
     tags: ["hero", "portfolio", "3d-css", "gallery"],
   },
+  {
+    title: "envoi.",
+    slug: "envoi",
+    category: "Landing Page",
+    description:
+      "Editorial courier and luxury fulfillment landing page combining tactile parcel choreography with serene French typographic poise.",
+    tags: ["landing", "logistics", "editorial", "motion"],
+  },
   // All 11 Starter / Free templates from /free
   {
     title: "Étale",
@@ -1005,11 +1013,12 @@ export const CATEGORY_FILTERS: Record<CatalogKind, string[]> = {
 };
 
 export const LIBRARY_COUNTS = {
-  templates: 215,
-  walkIn: 6,
-  components: 159,
-  shaders: 277,
-  sections: 41,
-  ui: 30,
-  starterFree: 11,
+  templates: TEMPLATES.length,
+  walkIn: TEMPLATES.filter((t) => t.isWalkIn).length,
+  components: COMPONENTS.length,
+  shaders: SHADERS.length,
+  sections: SECTIONS.length,
+  ui: UI_SCREENS.length,
+  starterFree: TEMPLATES.filter((t) => t.isStarter).length,
+  total: ALL_CATALOG_ITEMS.length,
 };

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { SiteShell } from "@/components/SiteShell";
 import { useAuth } from "@/components/AuthProvider";
@@ -8,9 +8,35 @@ import { ALL_CATALOG_ITEMS, type CatalogItem } from "@/data/catalog";
 import { PreviewArtwork } from "@/components/PreviewArtwork";
 import { ItemPreviewModal } from "@/components/ItemPreviewModal";
 
+interface SavedDraft {
+  id: string;
+  templateSlug: string;
+  brandTitle: string;
+  headline: string;
+  accentColor: string;
+  updatedAt: string;
+}
+
 export default function AccountPage() {
   const { user, loading, favorites, logout } = useAuth();
   const [selected, setSelected] = useState<CatalogItem | null>(null);
+  const [drafts, setDrafts] = useState<SavedDraft[]>([]);
+
+  useEffect(() => {
+    fetch("/api/custom-templates", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (Array.isArray(data?.edits)) setDrafts(data.edits);
+      })
+      .catch(() => {});
+  }, []);
+
+  const deleteDraft = async (id: string) => {
+    setDrafts((prev) => prev.filter((d) => d.id !== id));
+    await fetch(`/api/custom-templates?id=${encodeURIComponent(id)}`, {
+      method: "DELETE",
+    }).catch(() => {});
+  };
 
   const savedItems = ALL_CATALOG_ITEMS.filter((item) =>
     favorites.includes(item.id)
@@ -28,12 +54,12 @@ export default function AccountPage() {
                   ? "Loading..."
                   : user
                     ? `Welcome, ${user.name}`
-                    : "Saved Library"}
+                    : "Saved Workspace"}
               </h1>
               <p className="st-lead" style={{ marginTop: 8 }}>
                 {user
                   ? `${user.email} · Open Access Member`
-                  : "Sign in to sync your saved templates, components, and shaders across devices."}
+                  : "Sign in to sync your saved favorites and edited template drafts."}
               </p>
             </div>
             <div style={{ display: "flex", gap: 10 }}>
@@ -49,6 +75,62 @@ export default function AccountPage() {
             </div>
           </div>
 
+          {/* Saved Custom Template Drafts */}
+          <div style={{ marginBottom: 56 }}>
+            <div className="st-eyebrow" style={{ marginBottom: 16 }}>
+              Saved Custom Template Drafts ({drafts.length})
+            </div>
+            {drafts.length === 0 ? (
+              <div className="form-card" style={{ padding: "28px 24px" }}>
+                <p style={{ fontSize: 14.5, color: "var(--color-mist)" }}>
+                  No saved editor drafts yet. Open any template and click{" "}
+                  <strong style={{ color: "var(--color-bone)" }}>Save Draft</strong>{" "}
+                  inside the Live Full-Site Editor to store your brand variations here.
+                </p>
+              </div>
+            ) : (
+              <div className="catalog-grid">
+                {drafts.map((d) => (
+                  <div key={d.id} className="form-card" style={{ padding: 20 }}>
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
+                      <span className="mono-tag">{d.templateSlug}</span>
+                      <span
+                        style={{
+                          width: 12,
+                          height: 12,
+                          borderRadius: 99,
+                          background: d.accentColor || "var(--color-foam)",
+                        }}
+                      />
+                    </div>
+                    <h3 className="font-display" style={{ fontSize: 20, fontWeight: 700, marginTop: 12 }}>
+                      {d.brandTitle || d.templateSlug}
+                    </h3>
+                    <p style={{ fontSize: 13, color: "var(--color-mist)", marginTop: 4 }}>
+                      {d.headline}
+                    </p>
+                    <div style={{ display: "flex", gap: 8, marginTop: 16 }}>
+                      <Link
+                        href={`/templates/${d.templateSlug}?edit=${encodeURIComponent(d.id)}`}
+                        className="btn-primary btn-sm"
+                      >
+                        Re-open in Editor →
+                      </Link>
+                      <button
+                        type="button"
+                        onClick={() => deleteDraft(d.id)}
+                        className="btn-secondary btn-sm"
+                      >
+                        Delete
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Saved Favorites */}
           <div className="st-eyebrow" style={{ marginBottom: 18 }}>
             Saved Favorites ({savedItems.length})
           </div>
@@ -71,6 +153,7 @@ export default function AccountPage() {
                   <Link
                     key={item.id}
                     href={`/templates/${item.slug}`}
+                    prefetch={false}
                     className="st-card"
                   >
                     <span className="card-glow" aria-hidden="true" />
@@ -78,7 +161,7 @@ export default function AccountPage() {
                       <div className="st-card-media-inner">
                         <PreviewArtwork item={item} />
                       </div>
-                      <span className="st-card-preview-pill">Preview →</span>
+                      <span className="st-card-preview-pill">Edit Template →</span>
                     </div>
                     <div className="st-card-body">
                       <div>

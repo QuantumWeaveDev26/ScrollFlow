@@ -177,6 +177,7 @@ export default async function TemplateDetailPage({
                   <Link
                     key={rel.id}
                     href={`/templates/${rel.slug}`}
+                    prefetch={false}
                     className="st-card"
                   >
                     <span className="card-glow" aria-hidden="true" />

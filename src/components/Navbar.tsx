@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useAuth } from "./AuthProvider";
+import { CommandSearch } from "./CommandSearch";
 
 const NAV_ITEMS = [
   { label: "Library", href: "/templates" },
@@ -56,25 +57,26 @@ export function Navbar() {
         </nav>
 
         <div className="st-header-actions">
+          <CommandSearch />
           {user ? (
             <>
-              <Link href="/account" className="st-nav-link">
+              <Link href="/account" className="st-nav-link desktop-only-action">
                 {user.name.split(" ")[0]} ({favorites.length})
               </Link>
               <button
                 type="button"
                 onClick={logout}
-                className="btn-secondary btn-sm"
+                className="btn-secondary btn-sm desktop-only-action"
               >
                 Log out
               </button>
             </>
           ) : (
-            <Link href="/login" className="st-nav-link">
+            <Link href="/login" className="st-nav-link desktop-only-action">
               Log in
             </Link>
           )}
-          <Link href="/templates" className="btn-primary btn-sm">
+          <Link href="/templates" className="btn-primary btn-sm desktop-only-action">
             Browse Library
           </Link>
           <button
@@ -116,6 +118,27 @@ export function Navbar() {
             onClick={() => setMobileOpen(false)}
           >
             {user ? `Account (${user.email})` : "Log in"}
+          </Link>
+          {user && (
+            <button
+              type="button"
+              onClick={() => {
+                setMobileOpen(false);
+                logout();
+              }}
+              className="st-nav-link"
+              style={{ textAlign: "left" }}
+            >
+              Log out
+            </button>
+          )}
+          <Link
+            href="/templates"
+            className="btn-primary btn-sm"
+            style={{ marginTop: 8 }}
+            onClick={() => setMobileOpen(false)}
+          >
+            Browse Library →
           </Link>
         </div>
       )}

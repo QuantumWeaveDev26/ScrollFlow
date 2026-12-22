@@ -1,12 +1,20 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import type { CatalogItem } from "@/data/catalog";
 import { useAuth } from "./AuthProvider";
 
 interface TemplateDetailActionsProps {
   item: CatalogItem;
   verbatimPrompt?: string | null;
+}
+
+function escapeHtml(input: string): string {
+  return input
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;");
 }
 
 export function TemplateDetailActions({
@@ -18,20 +26,46 @@ export function TemplateDetailActions({
   const [copiedCode, setCopiedCode] = useState(false);
   const [shared, setShared] = useState(false);
   const [activeTab, setActiveTab] = useState<"editor" | "prompt" | "source">("editor");
+  const [fullscreenPreview, setFullscreenPreview] = useState(false);
 
-  // Live Template Editor state
+  // Live Full-Site Editor state
   const [brandTitle, setBrandTitle] = useState(item.title);
   const [eyebrow, setEyebrow] = useState(item.category.toUpperCase());
   const [headline, setHeadline] = useState(item.title);
   const [subtitle, setSubtitle] = useState(item.description);
   const [primaryCta, setPrimaryCta] = useState("Start experience →");
-  const [secondaryCta, setSecondaryCta] = useState("Explore story");
+  const [secondaryCta, setSecondaryCta] = useState("Explore highlights");
+  const [contactEmail, setContactEmail] = useState("hello@yourbrand.com");
   const [bgColor, setBgColor] = useState("#07080a");
   const [accentColor, setAccentColor] = useState(item.accent[2] || "#8bf3e6");
   const [accentSecondary, setAccentSecondary] = useState(item.accent[1] || "#46b7ff");
   const [customNotes, setCustomNotes] = useState("");
   const [viewportMode, setViewportMode] = useState<"desktop" | "mobile">("desktop");
   const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle");
+
+  // Rehydrate saved draft if ?edit=<id> is present
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const editId = new URLSearchParams(window.location.search).get("edit");
+    if (!editId) return;
+    fetch(`/api/custom-templates?id=${encodeURIComponent(editId)}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        const e = data?.edit;
+        if (!e) return;
+        if (e.brandTitle) setBrandTitle(e.brandTitle);
+        if (e.eyebrow) setEyebrow(e.eyebrow);
+        if (e.headline) setHeadline(e.headline);
+        if (e.subtitle) setSubtitle(e.subtitle);
+        if (e.primaryCta) setPrimaryCta(e.primaryCta);
+        if (e.secondaryCta) setSecondaryCta(e.secondaryCta);
+        if (e.bgColor) setBgColor(e.bgColor);
+        if (e.accentColor) setAccentColor(e.accentColor);
+        if (e.accentSecondary) setAccentSecondary(e.accentSecondary);
+        if (e.customNotes) setCustomNotes(e.customNotes);
+      })
+      .catch(() => {});
+  }, []);
 
   const isFav = favorites.includes(item.id);
   const basePrompt = verbatimPrompt || item.prompt;
@@ -44,6 +78,7 @@ export function TemplateDetailActions({
 - Hero Subtitle: ${subtitle}
 - Primary CTA: ${primaryCta}
 - Secondary CTA: ${secondaryCta}
+- Contact Email: ${contactEmail}
 - Surface Background: ${bgColor}
 - Primary Accent: ${accentColor}
 - Secondary Accent: ${accentSecondary}${customNotes.trim() ? `\n- Extra Instructions: ${customNotes.trim()}` : ""}
@@ -59,6 +94,7 @@ export function TemplateDetailActions({
     subtitle,
     primaryCta,
     secondaryCta,
+    contactEmail,
     bgColor,
     accentColor,
     accentSecondary,
@@ -66,53 +102,140 @@ export function TemplateDetailActions({
     basePrompt,
   ]);
 
+  // Complete, multi-section, launch-ready standalone HTML website
   const customizedHtml = useMemo(() => {
+    const b = escapeHtml(brandTitle);
+    const ey = escapeHtml(eyebrow);
+    const hl = escapeHtml(headline);
+    const sub = escapeHtml(subtitle);
+    const cta1 = escapeHtml(primaryCta);
+    const cta2 = escapeHtml(secondaryCta);
+    const mail = escapeHtml(contactEmail);
     const safePoster = item.posterUrl || "";
+    const tagCards = item.tags.slice(0, 3);
+    while (tagCards.length < 3) tagCards.push("Motion");
+
     return `<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>${brandTitle}</title>
+  <title>${b}</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=Inter:wght@400;500;600&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet" />
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
-    body { background: ${bgColor}; color: #f3f5f8; font-family: Inter, system-ui, sans-serif; min-height: 100vh; overflow-x: hidden; }
-    header { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; justify-content: space-between; padding: 18px 32px; background: rgba(16,19,24,0.68); backdrop-filter: blur(14px); border-bottom: 1px solid rgba(255,255,255,0.08); }
-    .brand { font-family: "Bricolage Grotesque", sans-serif; font-weight: 800; font-size: 18px; letter-spacing: -0.02em; }
-    .hero { position: relative; min-height: 88vh; display: grid; place-items: center; padding: 80px 24px; text-align: center; background: radial-gradient(65% 55% at 50% 15%, ${accentSecondary}33, transparent 70%), ${bgColor}; overflow: hidden; }
-    .hero-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0.28; filter: saturate(1.1); }
+    html { scroll-behavior: smooth; }
+    body { background: ${bgColor}; color: #f3f5f8; font-family: Inter, system-ui, sans-serif; min-height: 100vh; overflow-x: hidden; line-height: 1.6; }
+    .wrap { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+    header { position: sticky; top: 0; z-index: 20; background: rgba(10,12,16,0.72); backdrop-filter: blur(14px); border-bottom: 1px solid rgba(255,255,255,0.08); }
+    .nav { height: 64px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+    .brand { font-family: "Bricolage Grotesque", sans-serif; font-weight: 800; font-size: 18px; letter-spacing: -0.025em; }
+    .nav-links { display: flex; gap: 20px; font-size: 13.5px; color: #9aa2ad; }
+    .nav-links a { color: inherit; text-decoration: none; }
+    .nav-links a:hover { color: #f3f5f8; }
+    @media (max-width: 640px) { .nav-links { display: none; } }
+    .btn-1 { display: inline-flex; align-items: center; padding: 11px 22px; border-radius: 9999px; background: linear-gradient(100deg, ${accentColor}, ${accentSecondary}); color: #05070a; font-weight: 700; text-decoration: none; font-size: 13.5px; transition: transform .2s ease; }
+    .btn-1:hover { transform: translateY(-1px); }
+    .btn-2 { display: inline-flex; align-items: center; padding: 11px 22px; border-radius: 9999px; border: 1px solid rgba(255,255,255,0.2); background: rgba(16,19,24,0.72); color: #f3f5f8; font-weight: 500; text-decoration: none; font-size: 13.5px; }
+    .hero { position: relative; min-height: 82vh; display: grid; place-items: center; padding: 88px 24px; text-align: center; background: radial-gradient(65% 55% at 50% 15%, ${accentSecondary}36, transparent 72%), ${bgColor}; overflow: hidden; }
+    .hero-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0.28; }
+    .hero-fade { position: absolute; inset-inline: 0; bottom: 0; height: 140px; background: linear-gradient(to bottom, transparent, ${bgColor}); }
     .hero-inner { position: relative; z-index: 2; max-width: 780px; }
-    .eyebrow { font-family: "Space Mono", monospace; font-size: 11px; letter-spacing: 0.22em; text-transform: uppercase; color: ${accentColor}; margin-bottom: 18px; }
-    h1 { font-family: "Bricolage Grotesque", sans-serif; font-size: clamp(2.6rem, 7vw, 5.2rem); font-weight: 800; line-height: 0.95; letter-spacing: -0.035em; margin-bottom: 20px; }
-    p { font-size: 17px; line-height: 1.65; color: #b4bcc8; max-width: 600px; margin: 0 auto 32px; }
+    .eyebrow { font-family: "Space Mono", monospace; font-size: 11px; letter-spacing: 0.22em; text-transform: uppercase; color: ${accentColor}; margin-bottom: 16px; }
+    h1 { font-family: "Bricolage Grotesque", sans-serif; font-size: clamp(2.5rem, 7vw, 5rem); font-weight: 800; line-height: 0.95; letter-spacing: -0.035em; margin-bottom: 18px; }
+    .hero p { font-size: 16.5px; color: #b4bcc8; max-width: 600px; margin: 0 auto 30px; }
     .actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
-    .btn-1 { padding: 13px 26px; border-radius: 9999px; background: linear-gradient(100deg, ${accentColor}, ${accentSecondary}); color: #05070a; font-weight: 700; text-decoration: none; font-size: 14px; }
-    .btn-2 { padding: 13px 26px; border-radius: 9999px; border: 1px solid rgba(255,255,255,0.2); background: rgba(16,19,24,0.72); color: #f3f5f8; font-weight: 500; text-decoration: none; font-size: 14px; }
+    .band { padding: 76px 0; border-top: 1px solid rgba(255,255,255,0.08); }
+    .band h2 { font-family: "Bricolage Grotesque", sans-serif; font-size: clamp(1.9rem, 4vw, 3rem); font-weight: 800; letter-spacing: -0.03em; margin-bottom: 12px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin-top: 32px; }
+    .card { padding: 26px; border-radius: 16px; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.09); }
+    .card .idx { font-family: "Space Mono", monospace; font-size: 11px; color: ${accentColor}; }
+    .card h3 { font-family: "Bricolage Grotesque", sans-serif; font-size: 20px; margin: 10px 0 8px; text-transform: capitalize; }
+    .card p { font-size: 14px; color: #9aa2ad; }
+    .cta-box { padding: 56px 28px; border-radius: 24px; text-align: center; background: radial-gradient(70% 80% at 50% 0%, ${accentSecondary}30, rgba(255,255,255,0.025) 70%); border: 1px solid rgba(255,255,255,0.12); }
+    footer { padding: 36px 0; border-top: 1px solid rgba(255,255,255,0.08); font-size: 13px; color: #64748b; }
+    .foot-row { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; }
   </style>
 </head>
 <body>
   <header>
-    <div class="brand">${brandTitle}</div>
-    <a href="#action" class="btn-1" style="padding: 9px 18px; font-size: 13px;">${primaryCta}</a>
+    <div class="wrap nav">
+      <div class="brand">${b}</div>
+      <nav class="nav-links">
+        <a href="#highlights">Highlights</a>
+        <a href="#contact">Contact</a>
+      </nav>
+      <a href="#contact" class="btn-1" style="padding: 8px 16px; font-size: 12.5px;">${cta1}</a>
+    </div>
   </header>
+
   <section class="hero">
     ${safePoster ? `<img class="hero-bg" src="${safePoster}" alt="" />` : ""}
+    <div class="hero-fade"></div>
     <div class="hero-inner">
-      <div class="eyebrow">${eyebrow}</div>
-      <h1>${headline}</h1>
-      <p>${subtitle}</p>
-      <div id="action" class="actions">
-        <a href="#action" class="btn-1">${primaryCta}</a>
-        <a href="#action" class="btn-2">${secondaryCta}</a>
+      <div class="eyebrow">${ey}</div>
+      <h1>${hl}</h1>
+      <p>${sub}</p>
+      <div class="actions">
+        <a href="#contact" class="btn-1">${cta1}</a>
+        <a href="#highlights" class="btn-2">${cta2}</a>
       </div>
     </div>
   </section>
+
+  <section id="highlights" class="band">
+    <div class="wrap">
+      <div class="eyebrow">Built to move</div>
+      <h2>Crafted around ${b}</h2>
+      <div class="grid-3">
+        ${tagCards
+          .map(
+            (t, idx) => `<div class="card">
+          <div class="idx">0${idx + 1}</div>
+          <h3>${escapeHtml(t)}</h3>
+          <p>Precision typography, GPU-composited motion, and responsive balance tuned specifically for ${b}.</p>
+        </div>`
+          )
+          .join("")}
+      </div>
+    </div>
+  </section>
+
+  <section id="contact" class="band">
+    <div class="wrap">
+      <div class="cta-box">
+        <div class="eyebrow">Ready to launch</div>
+        <h2>Start your next chapter with ${b}</h2>
+        <p style="color:#9aa2ad; max-width:520px; margin: 0 auto 24px;">Reach out directly to customize copy, swap media, or launch on your domain.</p>
+        <a href="mailto:${mail}" class="btn-1">${cta1}</a>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <div class="wrap foot-row">
+      <span>© 2026 ${b}. All rights reserved.</span>
+      <span>${mail}</span>
+    </div>
+  </footer>
 </body>
 </html>`;
-  }, [brandTitle, eyebrow, headline, subtitle, primaryCta, secondaryCta, bgColor, accentColor, accentSecondary, item.posterUrl]);
+  }, [
+    brandTitle,
+    eyebrow,
+    headline,
+    subtitle,
+    primaryCta,
+    secondaryCta,
+    contactEmail,
+    bgColor,
+    accentColor,
+    accentSecondary,
+    item.posterUrl,
+    item.tags,
+  ]);
 
   const customizedTsx = useMemo(() => {
     const cname =
@@ -153,10 +276,10 @@ export function ${cname}() {
           ${subtitle}
         </p>
         <div style={{ display: "flex", justifyContent: "center", gap: 12, flexWrap: "wrap" }}>
-          <a href="#start" style={{ padding: "12px 24px", borderRadius: 9999, background: "linear-gradient(100deg, ${accentColor}, ${accentSecondary})", color: "#05070a", fontWeight: 700, textDecoration: "none" }}>
+          <a href="mailto:${contactEmail}" style={{ padding: "12px 24px", borderRadius: 9999, background: "linear-gradient(100deg, ${accentColor}, ${accentSecondary})", color: "#05070a", fontWeight: 700, textDecoration: "none" }}>
             ${primaryCta}
           </a>
-          <a href="#more" style={{ padding: "12px 24px", borderRadius: 9999, border: "1px solid rgba(255,255,255,0.2)", color: "#f3f5f8", textDecoration: "none" }}>
+          <a href="#highlights" style={{ padding: "12px 24px", borderRadius: 9999, border: "1px solid rgba(255,255,255,0.2)", color: "#f3f5f8", textDecoration: "none" }}>
             ${secondaryCta}
           </a>
         </div>
@@ -165,7 +288,18 @@ export function ${cname}() {
   );
 }
 `;
-  }, [brandTitle, eyebrow, headline, subtitle, primaryCta, secondaryCta, bgColor, accentColor, accentSecondary]);
+  }, [
+    brandTitle,
+    eyebrow,
+    headline,
+    subtitle,
+    primaryCta,
+    secondaryCta,
+    contactEmail,
+    bgColor,
+    accentColor,
+    accentSecondary,
+  ]);
 
   const handleCopyPrompt = async () => {
     try {
@@ -251,10 +385,10 @@ export function ${cname}() {
         </button>
         <button
           type="button"
-          onClick={() => triggerDownload(customizedHtml, `${item.slug}-custom.html`, "text/html;charset=utf-8")}
+          onClick={() => triggerDownload(customizedHtml, `${item.slug}-index.html`, "text/html;charset=utf-8")}
           className="btn-secondary"
         >
-          Download HTML
+          Download Launch HTML
         </button>
         <button
           type="button"
@@ -301,7 +435,7 @@ export function ${cname}() {
         </button>
       </div>
 
-      {/* Mode Switcher: Live Visual Editor | AI Rebuild Prompt | Starter Source */}
+      {/* Mode Switcher */}
       <div className="prompt-code-box" style={{ marginTop: 22 }}>
         <div className="prompt-code-head" style={{ flexWrap: "wrap", gap: 10 }}>
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
@@ -316,7 +450,7 @@ export function ${cname}() {
                 fontWeight: 700,
               }}
             >
-              ✦ Live Template Editor
+              ✦ Live Full-Site Editor
             </button>
             <button
               type="button"
@@ -366,11 +500,11 @@ export function ${cname}() {
           <div
             style={{
               display: "grid",
-              gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))",
+              gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))",
               gap: 0,
             }}
           >
-            {/* Left Controls */}
+            {/* Left Editor Controls */}
             <div style={{ padding: 20, borderRight: "1px solid var(--color-line)" }}>
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
                 <div className="field-group" style={{ marginBottom: 12 }}>
@@ -429,6 +563,16 @@ export function ${cname}() {
                 </div>
               </div>
 
+              <div className="field-group" style={{ marginBottom: 12 }}>
+                <label className="field-label">Contact Email (CTA &amp; Footer)</label>
+                <input
+                  type="email"
+                  value={contactEmail}
+                  onChange={(e) => setContactEmail(e.target.value)}
+                  className="field-input"
+                />
+              </div>
+
               <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 10, marginBottom: 12 }}>
                 <label className="field-group" style={{ marginBottom: 0 }}>
                   <span className="field-label">Background</span>
@@ -479,24 +623,24 @@ export function ${cname}() {
                   {saveState === "saving"
                     ? "Saving..."
                     : saveState === "saved"
-                      ? "Saved to local DB ✓"
-                      : "Save Custom Edit"}
+                      ? "Saved to Account ✓"
+                      : "Save Draft"}
                 </button>
                 <button
                   type="button"
-                  onClick={() => triggerDownload(customizedHtml, `${item.slug}-custom.html`, "text/html;charset=utf-8")}
+                  onClick={() => triggerDownload(customizedHtml, `${item.slug}-index.html`, "text/html;charset=utf-8")}
                   className="btn-secondary btn-sm"
                 >
-                  Export Standalone HTML
+                  Export Launch HTML
                 </button>
               </div>
             </div>
 
-            {/* Right Live Preview Stage */}
+            {/* Right Live Multi-Section Iframe Preview */}
             <div style={{ padding: 20, background: "#050608", display: "flex", flexDirection: "column", gap: 12 }}>
-              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-                <span className="font-mono" style={{ fontSize: 11, color: "var(--color-mist)" }}>
-                  LIVE EDITED PREVIEW
+              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 8 }}>
+                <span className="font-mono" style={{ fontSize: 11, color: "var(--color-foam)" }}>
+                  LIVE MULTI-SECTION PREVIEW
                 </span>
                 <div style={{ display: "flex", gap: 6 }}>
                   <button
@@ -515,147 +659,31 @@ export function ${cname}() {
                   >
                     Mobile
                   </button>
+                  <button
+                    type="button"
+                    onClick={() => setFullscreenPreview(true)}
+                    className="filter-pill"
+                    style={{ padding: "4px 10px", fontSize: 11 }}
+                  >
+                    Fullscreen ⤢
+                  </button>
                 </div>
               </div>
 
-              <div
+              <iframe
+                title={`Live preview of ${brandTitle}`}
+                srcDoc={customizedHtml}
+                sandbox="allow-scripts"
                 style={{
                   marginInline: "auto",
-                  width: viewportMode === "mobile" ? 320 : "100%",
-                  minHeight: 380,
-                  borderRadius: 16,
-                  overflow: "hidden",
+                  width: viewportMode === "mobile" ? 340 : "100%",
+                  height: 460,
+                  borderRadius: 14,
                   border: "1px solid var(--color-line-strong)",
-                  background: `radial-gradient(70% 60% at 50% 15%, ${accentSecondary}38, ${bgColor} 72%)`,
-                  position: "relative",
-                  display: "flex",
-                  flexDirection: "column",
+                  background: bgColor,
                   transition: "width 0.25s ease",
                 }}
-              >
-                {item.posterUrl && (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    src={item.posterUrl}
-                    alt=""
-                    style={{
-                      position: "absolute",
-                      inset: 0,
-                      width: "100%",
-                      height: "100%",
-                      objectFit: "cover",
-                      opacity: 0.28,
-                      pointerEvents: "none",
-                    }}
-                  />
-                )}
-                <div
-                  style={{
-                    position: "relative",
-                    zIndex: 2,
-                    padding: "12px 18px",
-                    borderBottom: "1px solid rgba(255,255,255,0.1)",
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "space-between",
-                    background: "rgba(7,8,10,0.45)",
-                    backdropFilter: "blur(8px)",
-                  }}
-                >
-                  <span style={{ fontFamily: "var(--font-display)", fontWeight: 800, fontSize: 14 }}>
-                    {brandTitle}
-                  </span>
-                  <span
-                    style={{
-                      padding: "4px 10px",
-                      borderRadius: 9999,
-                      background: `linear-gradient(100deg, ${accentColor}, ${accentSecondary})`,
-                      color: "#05070a",
-                      fontSize: 11,
-                      fontWeight: 700,
-                    }}
-                  >
-                    {primaryCta}
-                  </span>
-                </div>
-
-                <div
-                  style={{
-                    position: "relative",
-                    zIndex: 2,
-                    flex: 1,
-                    display: "flex",
-                    flexDirection: "column",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    textAlign: "center",
-                    padding: "32px 20px",
-                  }}
-                >
-                  <div
-                    style={{
-                      fontFamily: "var(--font-mono)",
-                      fontSize: 10,
-                      letterSpacing: "0.2em",
-                      textTransform: "uppercase",
-                      color: accentColor,
-                      marginBottom: 10,
-                    }}
-                  >
-                    {eyebrow}
-                  </div>
-                  <h3
-                    style={{
-                      fontFamily: "var(--font-display)",
-                      fontSize: viewportMode === "mobile" ? 28 : 40,
-                      fontWeight: 800,
-                      lineHeight: 0.96,
-                      letterSpacing: "-0.03em",
-                      color: "#f3f5f8",
-                      marginBottom: 12,
-                    }}
-                  >
-                    {headline}
-                  </h3>
-                  <p
-                    style={{
-                      fontSize: 13.5,
-                      lineHeight: 1.6,
-                      color: "#cbd5e1",
-                      maxWidth: 440,
-                      marginBottom: 22,
-                    }}
-                  >
-                    {subtitle}
-                  </p>
-                  <div style={{ display: "flex", gap: 8, flexWrap: "wrap", justifyContent: "center" }}>
-                    <span
-                      style={{
-                        padding: "9px 18px",
-                        borderRadius: 9999,
-                        background: `linear-gradient(100deg, ${accentColor}, ${accentSecondary})`,
-                        color: "#05070a",
-                        fontSize: 12.5,
-                        fontWeight: 700,
-                      }}
-                    >
-                      {primaryCta}
-                    </span>
-                    <span
-                      style={{
-                        padding: "9px 18px",
-                        borderRadius: 9999,
-                        border: "1px solid rgba(255,255,255,0.22)",
-                        background: "rgba(16,19,24,0.65)",
-                        color: "#f3f5f8",
-                        fontSize: 12.5,
-                      }}
-                    >
-                      {secondaryCta}
-                    </span>
-                  </div>
-                </div>
-              </div>
+              />
             </div>
           </div>
         ) : (
@@ -664,6 +692,69 @@ export function ${cname}() {
           </pre>
         )}
       </div>
+
+      {/* Fullscreen Preview Overlay */}
+      {fullscreenPreview && (
+        <div
+          className="modal-backdrop"
+          role="dialog"
+          aria-modal="true"
+          onClick={() => setFullscreenPreview(false)}
+          style={{ padding: 12 }}
+        >
+          <div
+            style={{
+              width: "100%",
+              maxWidth: 1280,
+              height: "92vh",
+              borderRadius: 20,
+              overflow: "hidden",
+              border: "1px solid var(--color-line-strong)",
+              background: "#07080a",
+              display: "flex",
+              flexDirection: "column",
+            }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div
+              style={{
+                padding: "10px 16px",
+                borderBottom: "1px solid var(--color-line)",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                background: "var(--color-ink-2)",
+              }}
+            >
+              <span className="font-mono" style={{ fontSize: 12, color: "var(--color-foam)" }}>
+                FULLSCREEN PREVIEW — {brandTitle}
+              </span>
+              <div style={{ display: "flex", gap: 8 }}>
+                <button
+                  type="button"
+                  onClick={() => triggerDownload(customizedHtml, `${item.slug}-index.html`, "text/html;charset=utf-8")}
+                  className="btn-primary btn-sm"
+                >
+                  Download HTML
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setFullscreenPreview(false)}
+                  className="btn-secondary btn-sm"
+                >
+                  Close ✕
+                </button>
+              </div>
+            </div>
+            <iframe
+              title={`Fullscreen preview of ${brandTitle}`}
+              srcDoc={customizedHtml}
+              sandbox="allow-scripts"
+              style={{ flex: 1, width: "100%", border: "none", background: bgColor }}
+            />
+          </div>
+        </div>
+      )}
     </div>
   );
 }

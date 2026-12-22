@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { SiteShell } from "@/components/SiteShell";
 import { CatalogSection } from "@/components/CatalogSection";
-import { TEMPLATES } from "@/data/catalog";
+import { TEMPLATES, LIBRARY_COUNTS } from "@/data/catalog";
 
 export const metadata: Metadata = {
   title: "Starter Templates — Scrolltide",
@@ -21,7 +21,7 @@ export default function FreeTemplatesPage() {
         items={starterItems}
         categories={["All", "3D Website", "Hero Section", "Landing Page", "Portfolio", "Ecommerce", "Background"]}
         showSearch
-        footerCtaLabel="Browse all 209 templates →"
+        footerCtaLabel={`Browse all ${LIBRARY_COUNTS.templates} templates →`}
         footerCtaHref="/templates"
       />
     </SiteShell>

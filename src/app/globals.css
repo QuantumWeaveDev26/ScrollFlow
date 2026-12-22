@@ -590,6 +590,12 @@ button {
   }
 }
 
+@media (max-width: 640px) {
+  .desktop-only-action {
+    display: none !important;
+  }
+}
+
 /* ============================================================
    Hero Section & WebGL Fluid Background
    ============================================================ */

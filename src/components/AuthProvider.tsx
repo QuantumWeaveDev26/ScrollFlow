@@ -64,8 +64,35 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   useEffect(() => {
-    refresh();
-  }, [refresh]);
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await fetch("/api/auth/me", { cache: "no-store" });
+        if (cancelled) return;
+        if (res.ok) {
+          const data = await res.json();
+          if (cancelled) return;
+          setUser(data.user ?? null);
+          if (Array.isArray(data.favorites)) {
+            setFavorites(data.favorites);
+          } else if (!data.user && typeof window !== "undefined") {
+            const saved = window.localStorage.getItem(LOCAL_FAV_KEY);
+            if (saved) setFavorites(JSON.parse(saved));
+          }
+        }
+      } catch {
+        if (!cancelled && typeof window !== "undefined") {
+          const saved = window.localStorage.getItem(LOCAL_FAV_KEY);
+          if (saved) setFavorites(JSON.parse(saved));
+        }
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const toggleFavorite = useCallback(
     async (itemId: string) => {

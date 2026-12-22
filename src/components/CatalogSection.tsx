@@ -57,12 +57,20 @@ export function CatalogSection({
 
   // Support deep-link URL hash (e.g., #lens-drops)
   useEffect(() => {
-    const hash = window.location.hash.replace(/^#/, "");
-    if (!hash) return;
-    const match = items.find(
-      (i) => i.slug === hash || `sh-${i.slug}` === hash || i.id === hash
-    );
-    if (match) setSelectedItem(match);
+    const syncFromHash = () => {
+      const hash = window.location.hash.replace(/^#/, "");
+      if (!hash) return;
+      const match = items.find(
+        (i) => i.slug === hash || `sh-${i.slug}` === hash || i.id === hash
+      );
+      if (match) setSelectedItem(match);
+    };
+    const raf = requestAnimationFrame(syncFromHash);
+    window.addEventListener("hashchange", syncFromHash);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener("hashchange", syncFromHash);
+    };
   }, [items]);
 
   const filteredItems = useMemo(() => {
@@ -257,6 +265,7 @@ export function CatalogSection({
                   <Link
                     key={item.id}
                     href={`/templates/${item.slug}`}
+                    prefetch={false}
                     className="st-card"
                   >
                     {cardContent}

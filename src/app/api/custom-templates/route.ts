@@ -5,7 +5,12 @@ import { mutateDb, readDb } from "@/lib/db";
 export async function GET(req: Request) {
   const { searchParams } = new URL(req.url);
   const slug = searchParams.get("slug");
+  const id = searchParams.get("id");
   const db = await readDb();
+  if (id) {
+    const found = db.customEdits.find((e) => e.id === id) ?? null;
+    return NextResponse.json({ edit: found });
+  }
   const edits = slug
     ? db.customEdits.filter((e) => e.templateSlug === slug)
     : db.customEdits;
@@ -45,4 +50,18 @@ export async function POST(req: Request) {
   } catch {
     return NextResponse.json({ error: "Could not save custom template." }, { status: 400 });
   }
+}
+
+export async function DELETE(req: Request) {
+  const { searchParams } = new URL(req.url);
+  const id = searchParams.get("id")?.trim();
+  if (!id) {
+    return NextResponse.json({ error: "id query param required" }, { status: 400 });
+  }
+  const removed = await mutateDb((db) => {
+    const before = db.customEdits.length;
+    db.customEdits = db.customEdits.filter((e) => e.id !== id);
+    return db.customEdits.length < before;
+  });
+  return NextResponse.json({ ok: true, removed });
 }

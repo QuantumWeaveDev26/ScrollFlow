@@ -83,7 +83,7 @@ export function WalkInSkillClient({ sites, docs }: WalkInSkillClientProps) {
             {sites.map((site) => (
               <article key={site.slug} className="st-card">
                 <span className="card-glow" aria-hidden="true" />
-                <Link href={`/templates/${site.slug}`} className="st-card-media" style={{ display: "block" }}>
+                <Link href={`/templates/${site.slug}`} prefetch={false} className="st-card-media" style={{ display: "block" }}>
                   <div className="st-card-media-inner">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
@@ -108,7 +108,7 @@ export function WalkInSkillClient({ sites, docs }: WalkInSkillClientProps) {
                   </p>
 
                   <div style={{ marginTop: "auto", paddingTop: 10, display: "flex", flexWrap: "wrap", gap: 8 }}>
-                    <Link href={`/templates/${site.slug}`} className="btn-primary btn-sm">
+                    <Link href={`/templates/${site.slug}`} prefetch={false} className="btn-primary btn-sm">
                       Edit Template →
                     </Link>
                     <button
