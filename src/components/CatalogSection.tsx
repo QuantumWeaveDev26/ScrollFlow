@@ -290,7 +290,7 @@ export function CatalogSection({
                         <span className="st-eyebrow">The Studio</span>
                         <h3>Want a one-of-a-kind site built for you?</h3>
                         <p>
-                          Client work from the team behind Scrolltide — never
+                          Client work from the team behind ScrollFlow — never
                           published to the library.
                         </p>
                       </div>

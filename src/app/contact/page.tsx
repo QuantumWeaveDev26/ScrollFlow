@@ -63,7 +63,7 @@ export default function ContactPage() {
               Want a one-of-a-kind site built for you?
             </h1>
             <p className="st-lead" style={{ marginTop: 16 }}>
-              Client work from the team behind Scrolltide — never published to
+              Client work from the team behind ScrollFlow — never published to
               the library. Tell us what you need on the right, or email us
               directly.
             </p>
@@ -73,7 +73,7 @@ export default function ContactPage() {
                 Prefer email?
               </div>
               <a
-                href="mailto:support@scrolltide.co"
+                href="mailto:hello@scrollflow.app"
                 style={{
                   fontFamily: "var(--font-display)",
                   fontSize: 22,
@@ -82,7 +82,7 @@ export default function ContactPage() {
                   display: "block",
                 }}
               >
-                support@scrolltide.co
+                hello@scrollflow.app
               </a>
               <p style={{ fontSize: 13.5, color: "var(--color-mist)", marginTop: 6 }}>
                 We reply within a day or two.

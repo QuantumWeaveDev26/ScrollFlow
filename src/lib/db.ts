@@ -69,7 +69,7 @@ export interface DatabaseSchema {
 }
 
 const DATA_DIR = path.join(process.cwd(), "data");
-const DB_FILE = path.join(DATA_DIR, "scrolltide-db.json");
+const DB_FILE = path.join(DATA_DIR, "scrollflow-db.json");
 
 const DEFAULT_DB: DatabaseSchema = {
   users: [],
@@ -147,7 +147,7 @@ export function generateToken(): string {
   return crypto.randomBytes(32).toString("hex");
 }
 
-export const SESSION_COOKIE_NAME = "scrolltide_session";
+export const SESSION_COOKIE_NAME = "scrollflow_session";
 
 export async function getUserBySessionToken(
   token: string | undefined

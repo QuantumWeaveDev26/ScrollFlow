@@ -4,7 +4,7 @@ import { CatalogSection } from "@/components/CatalogSection";
 import { SECTIONS, CATEGORY_FILTERS, LIBRARY_COUNTS } from "@/data/catalog";
 
 export const metadata: Metadata = {
-  title: "Sections — Scrolltide",
+  title: "Sections — ScrollFlow",
   description:
     "41 modular page sections — editorial footers, atmospheric CTAs, feature grids, and studio contact bands.",
 };

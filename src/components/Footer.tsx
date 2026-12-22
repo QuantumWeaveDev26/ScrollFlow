@@ -64,7 +64,7 @@ export function Footer() {
             Start shipping today
           </div>
           <h2 className="newsletter-title">
-            Ride the <span className="text-tide">tide.</span>
+            Ride the <span className="text-tide">flow.</span>
           </h2>
           <p className="st-lead">
             Join 26,000+ builders shipping cinematic sites. New prompts every
@@ -118,7 +118,7 @@ export function Footer() {
               </span>
               <span className="brand-wordmark">
                 <span>scroll</span>
-                <span>tide</span>
+                <span>flow</span>
               </span>
             </Link>
             <p
@@ -135,7 +135,7 @@ export function Footer() {
             </p>
             <div className="social-row">
               <a
-                href="https://www.instagram.com/himanshubuilds"
+                href="https://instagram.com"
                 target="_blank"
                 rel="noreferrer"
                 className="social-btn"
@@ -148,7 +148,7 @@ export function Footer() {
                 </svg>
               </a>
               <a
-                href="https://x.com/himanshubuildss"
+                href="https://x.com"
                 target="_blank"
                 rel="noreferrer"
                 className="social-btn"
@@ -159,7 +159,7 @@ export function Footer() {
                 </svg>
               </a>
               <a
-                href="https://www.youtube.com/channel/UCcypXKUXZ6zp9riCUucCy0A"
+                href="https://youtube.com"
                 target="_blank"
                 rel="noreferrer"
                 className="social-btn"
@@ -171,7 +171,7 @@ export function Footer() {
                 </svg>
               </a>
               <a
-                href="mailto:support@scrolltide.co"
+                href="mailto:hello@scrollflow.app"
                 className="social-btn"
                 aria-label="Email support"
               >
@@ -199,9 +199,9 @@ export function Footer() {
           <div>
             <div className="footer-col-title">Product</div>
             <ul className="footer-links">
-              <li><Link href="/mcp">Scrolltide MCP</Link></li>
+              <li><Link href="/mcp">ScrollFlow MCP</Link></li>
               <li><Link href="/ebook">eBook</Link></li>
-              <li><Link href="/why-scrolltide">Why Scrolltide?</Link></li>
+              <li><Link href="/why-scrollflow">Why ScrollFlow?</Link></li>
               <li><Link href="/faq">FAQ</Link></li>
             </ul>
           </div>
@@ -219,12 +219,12 @@ export function Footer() {
 
       {/* Giant Watermark Wordmark */}
       <div className="footer-watermark" aria-hidden="true">
-        scrolltide
+        scrollflow
       </div>
 
       <div className="st-container">
         <div className="footer-bottom">
-          <span>© 2026 Scrolltide. All rights reserved.</span>
+          <span>© 2026 ScrollFlow. All rights reserved.</span>
           <span className="font-mono" style={{ letterSpacing: "0.14em", textTransform: "uppercase", fontSize: 11 }}>
             Made for people who ship
           </span>

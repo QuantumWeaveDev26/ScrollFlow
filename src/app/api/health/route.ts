@@ -7,7 +7,7 @@ export async function GET() {
     const db = await readDb();
     return NextResponse.json({
       status: "ok",
-      service: "scrolltide",
+      service: "scrollflow",
       catalog: LIBRARY_COUNTS,
       storage: {
         ready: true,

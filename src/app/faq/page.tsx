@@ -19,7 +19,7 @@ export default function FaqPage() {
             </h1>
             <p className="st-lead" style={{ marginTop: 14, marginBottom: 26 }}>
               Everything you need to know about the library, AI workflows,
-              client licensing, and connecting Scrolltide MCP.
+              client licensing, and connecting ScrollFlow MCP.
             </p>
             <Link href="/contact" className="btn-secondary btn-sm">
               Talk to us →

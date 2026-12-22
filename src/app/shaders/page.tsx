@@ -4,7 +4,7 @@ import { CatalogSection } from "@/components/CatalogSection";
 import { SHADERS, CATEGORY_FILTERS, LIBRARY_COUNTS } from "@/data/catalog";
 
 export const metadata: Metadata = {
-  title: "Shaders — Scrolltide",
+  title: "Shaders — ScrollFlow",
   description:
     "277 GPU shader backgrounds — glass drops, smoke ribbons, ASCII raymarching, paper canyons, dawn rays, and particle galaxies.",
 };

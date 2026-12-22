@@ -2,13 +2,13 @@ import type { Metadata } from "next";
 import { SiteShell } from "@/components/SiteShell";
 
 export const metadata: Metadata = {
-  title: "Privacy Policy — Scrolltide",
+  title: "Privacy Policy — ScrollFlow",
 };
 
 const SECTIONS = [
   {
     title: "What this covers",
-    body: "This policy explains what information Scrolltide collects when you create an account, subscribe to weekly Friday drop emails, save favorites, or submit a Studio project brief.",
+    body: "This policy explains what information ScrollFlow collects when you create an account, subscribe to weekly Friday drop emails, save favorites, or submit a Studio project brief.",
   },
   {
     title: "What we collect",
@@ -20,15 +20,15 @@ const SECTIONS = [
   },
   {
     title: "How long we keep it",
-    body: "Account and saved-library records stay active while you use Scrolltide. Newsletter subscriptions remain active until you unsubscribe.",
+    body: "Account and saved-library records stay active while you use ScrollFlow. Newsletter subscriptions remain active until you unsubscribe.",
   },
   {
     title: "Your rights",
-    body: "You may request export or deletion of your account data or newsletter email at any time by emailing support@scrolltide.co.",
+    body: "You may request export or deletion of your account data or newsletter email at any time by emailing hello@scrollflow.app.",
   },
   {
     title: "Children",
-    body: "Scrolltide is intended for general developer and design audiences and does not knowingly collect data from children under 13.",
+    body: "ScrollFlow is intended for general developer and design audiences and does not knowingly collect data from children under 13.",
   },
   {
     title: "Changes to this policy",
@@ -36,7 +36,7 @@ const SECTIONS = [
   },
   {
     title: "Contact",
-    body: "Privacy inquiries: support@scrolltide.co.",
+    body: "Privacy inquiries: hello@scrollflow.app.",
   },
 ];
 

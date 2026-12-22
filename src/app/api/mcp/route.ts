@@ -8,7 +8,7 @@ import {
 import { readWalkInDocs, readWalkInPrompt } from "@/data/walkIn";
 
 const SERVER_INFO = {
-  name: "scrolltide-mcp",
+  name: "scrollflow-mcp",
   version: "1.1.0",
 };
 
@@ -16,7 +16,7 @@ const MCP_TOOLS = [
   {
     name: "search_library",
     description:
-      "Search Scrolltide templates (including Walk-In Skill sites), interactive components, GPU shaders, page sections, and UI app screens.",
+      "Search ScrollFlow templates (including Walk-In Skill sites), interactive components, GPU shaders, page sections, and UI app screens.",
     inputSchema: {
       type: "object",
       properties: {
@@ -39,7 +39,7 @@ const MCP_TOOLS = [
   {
     name: "get_prompt",
     description:
-      "Fetch the full AI rebuild prompt (including verbatim 15KB-37KB Walk-In Skill prompts) and starter React/Next.js source code for any Scrolltide item.",
+      "Fetch the full AI rebuild prompt (including verbatim 15KB-37KB Walk-In Skill prompts) and starter React/Next.js source code for any ScrollFlow item.",
     inputSchema: {
       type: "object",
       required: ["slug"],
@@ -68,7 +68,7 @@ const MCP_TOOLS = [
   },
   {
     name: "list_categories",
-    description: "List all available Scrolltide library kinds and category filters.",
+    description: "List all available ScrollFlow library kinds and category filters.",
     inputSchema: {
       type: "object",
       properties: {},

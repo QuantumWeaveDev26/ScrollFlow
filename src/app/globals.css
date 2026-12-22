@@ -11,7 +11,7 @@
   --font-mono: "Space Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
   --font-serif: "Instrument Serif", Georgia, serif;
 
-  /* Dark Theme Core Tokens (Scrolltide Exact) */
+  /* Dark Theme Core Tokens (ScrollFlow Exact) */
   --color-ink: #07080a;
   --color-ink-2: #0b0d10;
   --color-surface: #101318;
@@ -25,7 +25,7 @@
   --color-tide: #46b7ff;
   --color-deep: #2e7dff;
 
-  /* Light Subpage Tokens (/ebook & /why-scrolltide) */
+  /* Light Subpage Tokens (/ebook & /why-scrollflow) */
   --color-page: #f1f1f1;
   --color-panel: #ececec;
   --color-card: #ffffff;
@@ -92,7 +92,7 @@ button {
 }
 
 /* ============================================================
-   Scrolltide Core Visual Utilities (Exact Extracted Rules)
+   ScrollFlow Core Visual Utilities (Exact Extracted Rules)
    ============================================================ */
 
 .font-display {
@@ -1421,7 +1421,7 @@ button {
 }
 
 /* ============================================================
-   Modal Dialog (Exact Scrolltide Dark Preview Modal)
+   Modal Dialog (Exact ScrollFlow Dark Preview Modal)
    ============================================================ */
 
 .modal-backdrop {
@@ -1730,7 +1730,7 @@ button {
 }
 
 /* ============================================================
-   Light Theme Subpages (/ebook & /why-scrolltide)
+   Light Theme Subpages (/ebook & /why-scrollflow)
    ============================================================ */
 
 .ebook-spread-card {

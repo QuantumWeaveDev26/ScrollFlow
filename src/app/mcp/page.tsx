@@ -68,14 +68,14 @@ export default function McpPage() {
       <section className="subpage-hero tide-glow grain">
         <div className="st-container" style={{ position: "relative", zIndex: 2, textAlign: "center", maxWidth: 820 }}>
           <div className="st-eyebrow" style={{ justifyContent: "center" }}>
-            Scrolltide MCP
+            ScrollFlow MCP
           </div>
           <h1 className="hero-h1" style={{ fontSize: "clamp(2.5rem, 6.2vw, 4.75rem)", marginTop: 14 }}>
             The design library your AI was{" "}
             <span className="text-tide">missing.</span>
           </h1>
           <p className="st-lead" style={{ maxWidth: 640, margin: "0 auto 30px" }}>
-            Connect Claude, Cursor, Codex or VS Code to Scrolltide. Ask for a
+            Connect Claude, Cursor, Codex or VS Code to ScrollFlow. Ask for a
             hero, a section or a whole site, and your AI builds it from the real
             rebuild prompts — no copying and pasting.
           </p>
@@ -169,7 +169,7 @@ export default function McpPage() {
             <div className="form-card">
               <div className="st-eyebrow">Step 02</div>
               <h3 style={{ fontFamily: "var(--font-display)", fontSize: 22, fontWeight: 700, marginTop: 6 }}>
-                Add the Scrolltide server
+                Add the ScrollFlow server
               </h3>
               <p style={{ fontSize: 14.5, color: "var(--color-mist)", marginTop: 6 }}>
                 {activeTab.intro}

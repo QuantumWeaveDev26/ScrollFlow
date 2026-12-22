@@ -109,14 +109,14 @@ function buildSourceCode(item: {
     .trim()
     .split(/\s+/)
     .map((w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase())
-    .join("") || "ScrolltideBlock";
+    .join("") || "ScrollFlowBlock";
 
   return `"use client";
 
 import React, { useEffect, useRef } from "react";
 
 /**
- * ${item.title} — Scrolltide ${item.category} (${item.kind})
+ * ${item.title} — ScrollFlow ${item.category} (${item.kind})
  * ${item.description}
  */
 export function ${componentName}() {

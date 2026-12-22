@@ -4,9 +4,9 @@ import { CatalogSection } from "@/components/CatalogSection";
 import { TEMPLATES, LIBRARY_COUNTS } from "@/data/catalog";
 
 export const metadata: Metadata = {
-  title: "Starter Templates — Scrolltide",
+  title: "Starter Templates — ScrollFlow",
   description:
-    "Explore the 11 signature Scrolltide starter templates including Étale, Heliotrope, saanjh, Otis, SELENE, and NAÏADE.",
+    "Explore the 11 signature ScrollFlow starter templates including Étale, Heliotrope, saanjh, Otis, SELENE, and NAÏADE.",
 };
 
 export default function FreeTemplatesPage() {

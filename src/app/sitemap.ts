@@ -1,7 +1,7 @@
 import type { MetadataRoute } from "next";
 import { TEMPLATES } from "@/data/catalog";
 
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://www.scrolltide.co";
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://scrollflow.app";
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const staticRoutes = [
@@ -15,7 +15,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     "/ui",
     "/mcp",
     "/ebook",
-    "/why-scrolltide",
+    "/why-scrollflow",
     "/faq",
     "/contact",
     "/login",

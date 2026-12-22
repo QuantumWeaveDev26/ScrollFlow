@@ -2,21 +2,21 @@ import type { Metadata } from "next";
 import { SiteShell } from "@/components/SiteShell";
 
 export const metadata: Metadata = {
-  title: "Terms & Conditions — Scrolltide",
+  title: "Terms & Conditions — ScrollFlow",
 };
 
 const SECTIONS = [
   {
     title: "1. Who we are",
-    body: "Scrolltide is a curated library of scroll-driven website templates, interactive components, GPU shaders, page sections, UI screens, and AI rebuild prompts designed for modern builders and agencies.",
+    body: "ScrollFlow is a curated library of scroll-driven website templates, interactive components, GPU shaders, page sections, UI screens, and AI rebuild prompts designed for modern builders and agencies.",
   },
   {
     title: "2. What is included",
-    body: "You receive access to engineered rebuild prompts, starter React/Next.js source code, the Prompt to Motion companion guide, and the Scrolltide MCP server endpoint.",
+    body: "You receive access to engineered rebuild prompts, starter React/Next.js source code, the Prompt to Motion companion guide, and the ScrollFlow MCP server endpoint.",
   },
   {
     title: "3. License — personal and client use",
-    body: "You may use websites, components, shaders, and interfaces built from Scrolltide prompts and source files across unlimited personal and client projects. You may not repackage or redistribute the raw prompt library itself as a competing template or prompt directory.",
+    body: "You may use websites, components, shaders, and interfaces built from ScrollFlow prompts and source files across unlimited personal and client projects. You may not repackage or redistribute the raw prompt library itself as a competing template or prompt directory.",
   },
   {
     title: "4. Accounts",
@@ -32,7 +32,7 @@ const SECTIONS = [
   },
   {
     title: "7. Contact",
-    body: "Questions about licensing or terms can be sent anytime to support@scrolltide.co.",
+    body: "Questions about licensing or terms can be sent anytime to hello@scrollflow.app.",
   },
 ];
 

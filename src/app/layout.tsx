@@ -3,7 +3,7 @@ import { AuthProvider } from "@/components/AuthProvider";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Scrolltide — Cinematic website prompts & templates",
+  title: "ScrollFlow — Cinematic website prompts & templates",
   description:
     "A curated library of scroll-driven website templates and AI prompts. Copy a prompt, paste it into your AI, and launch a site that actually moves.",
   icons: {
@@ -11,8 +11,8 @@ export const metadata: Metadata = {
     apple: "/logo.svg",
   },
   openGraph: {
-    siteName: "Scrolltide",
-    title: "Scrolltide — Cinematic website prompts & templates",
+    siteName: "ScrollFlow",
+    title: "ScrollFlow — Cinematic website prompts & templates",
     description:
       "Copy a prompt, paste it into your AI, and launch a site that actually moves.",
     type: "website",

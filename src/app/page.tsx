@@ -36,8 +36,8 @@ export default function HomePage() {
           </a>
 
           <h1 className="hero-h1">
-            Ship websites that move like the{" "}
-            <span className="text-tide">tide.</span>
+            Ship websites that move with the{" "}
+            <span className="text-tide">flow.</span>
           </h1>
 
           <p className="hero-subtitle">
@@ -77,14 +77,14 @@ export default function HomePage() {
             <span>26,000+ builders shipping faster</span>
           </div>
 
-          <Link href="/why-scrolltide" className="why-video-pill">
+          <Link href="/why-scrollflow" className="why-video-pill">
             <span className="why-play-circle bg-tide">
               <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor">
                 <path d="M8 5v14l11-7z" />
               </svg>
             </span>
             <span className="why-video-meta">
-              <span className="why-video-title">Why Scrolltide?</span>
+              <span className="why-video-title">Why ScrollFlow?</span>
               <span className="why-video-sub">3 min 35 sec watch</span>
             </span>
             <span style={{ color: "var(--color-mist)", fontSize: 14 }}>→</span>

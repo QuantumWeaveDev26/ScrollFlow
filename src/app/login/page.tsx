@@ -58,8 +58,8 @@ export default function LoginPage() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          email: email || "builder@scrolltide.co",
-          name: name || "Scrolltide Builder",
+          email: email || "builder@scrollflow.app",
+          name: name || "ScrollFlow Builder",
         }),
       });
       if (res.ok) {
@@ -94,7 +94,7 @@ export default function LoginPage() {
             </span>
             <span className="brand-wordmark">
               <span>scroll</span>
-              <span>tide</span>
+              <span>flow</span>
             </span>
           </Link>
         </div>
@@ -272,7 +272,7 @@ export default function LoginPage() {
 
         <div style={{ textAlign: "center", marginTop: 20 }}>
           <Link href="/" style={{ fontSize: 13.5, color: "var(--color-mist)" }}>
-            ← Back to scrolltide
+            ← Back to scrollflow
           </Link>
         </div>
       </div>

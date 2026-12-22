@@ -301,7 +301,7 @@ function ItemPreviewModalBody({
               Download source (.tsx)
             </button>
             <Link
-              href="/why-scrolltide"
+              href="/why-scrollflow"
               className="why-video-pill"
               onClick={onClose}
               style={{ padding: "5px 14px 5px 6px" }}
@@ -316,7 +316,7 @@ function ItemPreviewModalBody({
               </span>
               <span className="why-video-meta">
                 <span className="why-video-title" style={{ fontSize: 12.5 }}>
-                  Why Scrolltide?
+                  Why ScrollFlow?
                 </span>
                 <span className="why-video-sub" style={{ fontSize: 10.5 }}>
                   3 min 35 sec watch

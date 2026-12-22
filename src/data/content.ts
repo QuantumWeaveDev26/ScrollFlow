@@ -90,10 +90,10 @@ export const FAQ_ITEMS: FaqItem[] = [
   {
     question: "Are the 3D scenes, shaders, and UI screens included?",
     answer:
-      "Yes. Everything in the Scrolltide library — including the full 3D WebGL collection, 277 animated shader backgrounds, 159 interactive components, 41 modular sections, and 30 app UI screens — is open to preview, copy, and download right away.",
+      "Yes. Everything in the ScrollFlow library — including the full 3D WebGL collection, 277 animated shader backgrounds, 159 interactive components, 41 modular sections, and 30 app UI screens — is open to preview, copy, and download right away.",
   },
   {
-    question: "How does the Scrolltide MCP server work?",
+    question: "How does the ScrollFlow MCP server work?",
     answer:
       "Connect Claude Code, Cursor, Codex, or VS Code directly to /api/mcp. Once connected, your AI agent can search the catalog, fetch full rebuild prompts, and inspect shader/component specs without manual copy-pasting.",
   },
@@ -110,9 +110,9 @@ export const MCP_TABS: McpClientTab[] = [
     label: "Claude Code",
     intro: "Open a terminal and run:",
     filename: "Terminal",
-    snippet: "claude mcp add --transport http scrolltide https://your-domain.com/api/mcp",
+    snippet: "claude mcp add --transport http scrollflow https://your-domain.com/api/mcp",
     afterNote:
-      "Then type /mcp inside Claude Code, pick scrolltide and choose Connect. Replace your-domain.com with your deployed host.",
+      "Then type /mcp inside Claude Code, pick scrollflow and choose Connect. Replace your-domain.com with your deployed host.",
   },
   {
     id: "cursor",
@@ -121,22 +121,22 @@ export const MCP_TABS: McpClientTab[] = [
     filename: "~/.cursor/mcp.json",
     snippet: `{
   "mcpServers": {
-    "scrolltide": {
+    "scrollflow": {
       "url": "https://your-domain.com/api/mcp"
     }
   }
 }`,
     afterNote:
-      "Save it, then press Connect next to scrolltide in Cursor's MCP settings.",
+      "Save it, then press Connect next to scrollflow in Cursor's MCP settings.",
   },
   {
     id: "codex",
     label: "Codex",
     intro: "Open a terminal and run:",
     filename: "Terminal",
-    snippet: "codex mcp add scrolltide -- npx -y mcp-remote https://your-domain.com/api/mcp",
+    snippet: "codex mcp add scrollflow -- npx -y mcp-remote https://your-domain.com/api/mcp",
     afterNote:
-      "Restart Codex CLI and ask it to search Scrolltide for any hero, shader, or full landing page.",
+      "Restart Codex CLI and ask it to search ScrollFlow for any hero, shader, or full landing page.",
   },
   {
     id: "vscode",
@@ -145,7 +145,7 @@ export const MCP_TABS: McpClientTab[] = [
     filename: ".vscode/mcp.json",
     snippet: `{
   "servers": {
-    "scrolltide": {
+    "scrollflow": {
       "type": "http",
       "url": "https://your-domain.com/api/mcp"
     }
@@ -160,7 +160,7 @@ export const MCP_TABS: McpClientTab[] = [
     filename: "Connector URL",
     snippet: "https://your-domain.com/api/mcp",
     afterNote:
-      "Once added, toggle Scrolltide on in any chat to search and pull rebuild prompts automatically.",
+      "Once added, toggle ScrollFlow on in any chat to search and pull rebuild prompts automatically.",
   },
   {
     id: "other",
@@ -184,7 +184,7 @@ export const MCP_GOOD_TO_KNOW = [
   },
   {
     title: "Read-only",
-    body: "Scrolltide MCP only searches the library and returns verified rebuild prompts and starter code — it never modifies your account.",
+    body: "ScrollFlow MCP only searches the library and returns verified rebuild prompts and starter code — it never modifies your account.",
   },
   {
     title: "Open library access",
@@ -351,12 +351,12 @@ export const WHY_FAQS: FaqItem[] = [
   {
     question: "Can I use what I build for client work?",
     answer:
-      "Yes. Everything in Scrolltide is licensed for personal and client use with no cap on how many sites you build. What you cannot do is resell the raw prompts or templates themselves as a competing library — the Terms have the exact wording.",
+      "Yes. Everything in ScrollFlow is licensed for personal and client use with no cap on how many sites you build. What you cannot do is resell the raw prompts or templates themselves as a competing library — the Terms have the exact wording.",
   },
   {
     question: "Why does a structured prompt beat freeform chatting?",
     answer:
-      "A vague prompt forces the model to guess typography, rhythm, spacing, contrast, and motion physics all at once — which collapses toward generic defaults. A Scrolltide prompt locks the exact tokens, scroll curves, and visual hierarchy up front.",
+      "A vague prompt forces the model to guess typography, rhythm, spacing, contrast, and motion physics all at once — which collapses toward generic defaults. A ScrollFlow prompt locks the exact tokens, scroll curves, and visual hierarchy up front.",
   },
   {
     question: "Does it work with my existing codebase?",

@@ -4,7 +4,7 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { WHY_CLAUDE_STEPS, WHY_FAQS } from "@/data/content";
 
-export default function WhyScrolltidePage() {
+export default function WhyScrollFlowPage() {
   const [openFaq, setOpenFaq] = useState<number | null>(0);
   const [visibleSteps, setVisibleSteps] = useState(8);
 
@@ -18,7 +18,7 @@ export default function WhyScrolltidePage() {
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src="/logo.svg" alt="" width={26} height={26} />
             </span>
-            <span>scrolltide</span>
+            <span>scrollflow</span>
           </Link>
           <div style={{ display: "flex", alignItems: "center", gap: 16, fontSize: 13, color: "var(--color-ash)" }}>
             <a href="#the-gap">The gap</a>
@@ -99,7 +99,7 @@ export default function WhyScrolltidePage() {
         </div>
       </section>
 
-      {/* The Gap: 20-step Claude Chat vs Scrolltide Prompt */}
+      {/* The Gap: 20-step Claude Chat vs ScrollFlow Prompt */}
       <section id="the-gap" style={{ padding: "48px 0 72px" }}>
         <div className="st-container" style={{ maxWidth: 1020 }}>
           <div
@@ -180,7 +180,7 @@ export default function WhyScrolltidePage() {
               </div>
             </div>
 
-            {/* Right: Scrolltide Structured Prompt */}
+            {/* Right: ScrollFlow Structured Prompt */}
             <div
               id="the-library"
               style={{
@@ -194,12 +194,12 @@ export default function WhyScrolltidePage() {
               }}
             >
               <div>
-                <div className="st-eyebrow">With Scrolltide</div>
+                <div className="st-eyebrow">With ScrollFlow</div>
                 <h2 className="font-display" style={{ fontSize: 30, fontWeight: 800, lineHeight: 1.05, marginTop: 10 }}>
                   One prompt. Exact choreography. Zero AI tells.
                 </h2>
                 <p style={{ fontSize: 15, lineHeight: 1.7, color: "#9aa2ad", marginTop: 14 }}>
-                  Every Scrolltide prompt specifies exact typography tracking,
+                  Every ScrollFlow prompt specifies exact typography tracking,
                   dark surface tokens, scroll-scrub easing curves, shader uniforms,
                   and responsive breakpoints up front — so your AI lands on
                   studio-grade craft in the very first pass.

@@ -17,9 +17,9 @@ export async function generateMetadata({
 }) {
   const { slug } = await params;
   const item = getTemplateBySlug(slug);
-  if (!item) return { title: "Template Not Found — Scrolltide" };
+  if (!item) return { title: "Template Not Found — ScrollFlow" };
   return {
-    title: `${item.title} — Scrolltide`,
+    title: `${item.title} — ScrollFlow`,
     description: item.description,
   };
 }

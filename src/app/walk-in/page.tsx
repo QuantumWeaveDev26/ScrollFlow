@@ -4,7 +4,7 @@ import { WalkInSkillClient } from "@/components/WalkInSkillClient";
 import { WALK_IN_SITES, readWalkInPrompt, readWalkInDocs } from "@/data/walkIn";
 
 export const metadata: Metadata = {
-  title: "Walk-In Skill — Scrolltide",
+  title: "Walk-In Skill — ScrollFlow",
   description:
     "Make your AI agent build websites people walk into. Six MIT open-source walk-in sites with full build prompts, animated previews, and live template editing.",
 };

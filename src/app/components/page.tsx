@@ -4,7 +4,7 @@ import { CatalogSection } from "@/components/CatalogSection";
 import { COMPONENTS, CATEGORY_FILTERS, LIBRARY_COUNTS } from "@/data/catalog";
 
 export const metadata: Metadata = {
-  title: "Components — Scrolltide",
+  title: "Components — ScrollFlow",
   description:
     "159 interactive buttons, navbars, cards, inputs, loaders, and 3D micro-components ready to drop into your site.",
 };

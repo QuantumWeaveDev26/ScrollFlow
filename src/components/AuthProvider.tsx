@@ -33,7 +33,7 @@ const AuthContext = createContext<AuthContextValue>({
   logout: async () => {},
 });
 
-const LOCAL_FAV_KEY = "scrolltide_favorites_v1";
+const LOCAL_FAV_KEY = "scrollflow_favorites_v1";
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);

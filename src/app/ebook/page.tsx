@@ -52,7 +52,7 @@ ${EBOOK_SPREADS.map((s) => `### ${s.page} — ${s.title} (${s.chapter})\n${s.sum
               <img src="/logo.svg" alt="" width={32} height={32} />
             </span>
             <span style={{ fontSize: 17, fontWeight: 700, letterSpacing: "-0.025em", color: "var(--color-graphite)" }}>
-              scroll<span style={{ color: "var(--color-slate)" }}>tide</span>
+              scroll<span style={{ color: "var(--color-slate)" }}>flow</span>
             </span>
           </Link>
 
@@ -190,7 +190,7 @@ ${EBOOK_SPREADS.map((s) => `### ${s.page} — ${s.title} (${s.chapter})\n${s.sum
                   }}
                 />
                 <div style={{ position: "relative", zIndex: 2, display: "flex", justifyContent: "space-between", fontFamily: "var(--font-mono)", fontSize: 10, color: "#9aa2ad" }}>
-                  <span>SCROLLTIDE PRESS</span>
+                  <span>SCROLLFLOW PRESS</span>
                   <span>ED. 01</span>
                 </div>
                 <div style={{ position: "relative", zIndex: 2 }}>
@@ -205,7 +205,7 @@ ${EBOOK_SPREADS.map((s) => `### ${s.page} — ${s.title} (${s.chapter})\n${s.sum
                   </p>
                 </div>
                 <div style={{ position: "relative", zIndex: 2, borderTop: "1px solid rgba(255,255,255,0.12)", paddingTop: 12, fontFamily: "var(--font-mono)", fontSize: 10, color: "#9aa2ad" }}>
-                  OPEN DIGITAL EDITION · SCROLLTIDE
+                  OPEN DIGITAL EDITION · SCROLLFLOW
                 </div>
               </div>
             </div>
@@ -381,7 +381,7 @@ ${EBOOK_SPREADS.map((s) => `### ${s.page} — ${s.title} (${s.chapter})\n${s.sum
           </div>
           <div style={{ marginTop: 40 }}>
             <Link href="/" style={{ fontSize: 14, fontWeight: 600, color: "var(--color-graphite)" }}>
-              ← Back to Scrolltide
+              ← Back to ScrollFlow
             </Link>
           </div>
         </div>

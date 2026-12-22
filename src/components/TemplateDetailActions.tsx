@@ -71,7 +71,7 @@ export function TemplateDetailActions({
   const basePrompt = verbatimPrompt || item.prompt;
 
   const customizedPrompt = useMemo(() => {
-    const customBlock = `CUSTOMIZATION OVERRIDES (Applied from Scrolltide Live Editor)
+    const customBlock = `CUSTOMIZATION OVERRIDES (Applied from ScrollFlow Live Editor)
 - Brand / Site Title: ${brandTitle}
 - Eyebrow Tag: ${eyebrow}
 - Hero Headline: ${headline}

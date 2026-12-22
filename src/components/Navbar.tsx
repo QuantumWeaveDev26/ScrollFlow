@@ -27,14 +27,14 @@ export function Navbar() {
   return (
     <header className="st-header glass">
       <div className="st-container st-header-inner">
-        <Link href="/" className="brand-link" aria-label="Scrolltide home">
+        <Link href="/" className="brand-link" aria-label="ScrollFlow home">
           <span className="brand-mark">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src="/logo.svg" alt="" width={32} height={32} />
           </span>
           <span className="brand-wordmark">
             <span>scroll</span>
-            <span>tide</span>
+            <span>flow</span>
           </span>
         </Link>
 

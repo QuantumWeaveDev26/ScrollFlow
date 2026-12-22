@@ -12,7 +12,7 @@ const QUICK_PAGES = [
   { label: "GPU Shaders", sub: "Glass drops, ASCII torus, nebula smoke, particles", href: "/shaders", badge: "PAGE" },
   { label: "Modular Sections", sub: "Footers, CTAs, feature grids, studio contact", href: "/sections", badge: "PAGE" },
   { label: "UI App Screens", sub: "Dashboards, finance, commerce, health", href: "/ui", badge: "PAGE" },
-  { label: "Scrolltide MCP Setup", sub: "Connect Claude Code, Cursor, Codex, VS Code", href: "/mcp", badge: "MCP" },
+  { label: "ScrollFlow MCP Setup", sub: "Connect Claude Code, Cursor, Codex, VS Code", href: "/mcp", badge: "MCP" },
   { label: "Prompt to Motion eBook", sub: "374 pages · 31 chapters · 36 prompt sheets", href: "/ebook", badge: "BOOK" },
   { label: "Your Account & Saved Edits", sub: "Favorites and saved Live Editor drafts", href: "/account", badge: "USER" },
 ];

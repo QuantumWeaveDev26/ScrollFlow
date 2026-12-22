@@ -10,8 +10,8 @@ import {
 export async function POST(req: Request) {
   try {
     const body = await req.json().catch(() => ({}));
-    const email = String(body.email || "builder@scrolltide.co").trim().toLowerCase();
-    const name = String(body.name || "Scrolltide Builder").trim();
+    const email = String(body.email || "builder@scrollflow.app").trim().toLowerCase();
+    const name = String(body.name || "ScrollFlow Builder").trim();
 
     const result = await mutateDb((db) => {
       let user = db.users.find((u) => u.email === email);
