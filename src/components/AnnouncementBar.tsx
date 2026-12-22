@@ -7,12 +7,12 @@ export function AnnouncementBar() {
       <div className="announcement-inner">
         <span className="announcement-dot animate-pulse-dot" />
         <span className="announcement-tag">Open Access</span>
-        <span>
-          Full library — {LIBRARY_COUNTS.total} templates, Walk-In sites,
-          components, shaders &amp; MCP
+        <span className="announcement-copy">
+          {LIBRARY_COUNTS.templates} templates, {LIBRARY_COUNTS.walkIn} Walk-In
+          sites &amp; MCP
         </span>
         <Link href="/templates" className="announcement-cta">
-          Explore library →
+          Explore →
         </Link>
       </div>
     </div>

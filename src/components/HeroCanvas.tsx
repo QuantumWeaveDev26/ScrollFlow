@@ -61,40 +61,41 @@ void main() {
   float n2 = fbm(p * 3.1 - drift * 1.2 + vec2(n1 * 0.9, -n1 * 0.6));
 
   // Diagonal warm burnt amber glow on left, obsidian trough center, tide cerulean right
-  vec2 leftCenter = vec2(-0.56 * aspect * 0.62, 0.12) + vec2(sin(t) * 0.08, cos(t * 0.8) * 0.07);
-  vec2 rightCenter = vec2(0.56 * aspect * 0.62, -0.06) + vec2(cos(t * 0.9) * 0.08, sin(t * 0.7) * 0.08);
+  float spreadX = mix(0.28, 0.56 * aspect * 0.62, smoothstep(0.55, 1.35, aspect));
+  vec2 leftCenter = vec2(-spreadX, 0.14) + vec2(sin(t) * 0.06, cos(t * 0.8) * 0.06);
+  vec2 rightCenter = vec2(spreadX, -0.08) + vec2(cos(t * 0.9) * 0.06, sin(t * 0.7) * 0.06);
 
-  float dLeft = length((p - leftCenter) * vec2(0.95, 1.15) + (n2 - 0.5) * 0.38);
-  float dRight = length((p - rightCenter) * vec2(0.95, 1.1) + (n1 - 0.5) * 0.42);
+  float dLeft = length((p - leftCenter) * vec2(0.88, 1.08) + (n2 - 0.5) * 0.38);
+  float dRight = length((p - rightCenter) * vec2(0.88, 1.04) + (n1 - 0.5) * 0.42);
 
-  float warmMask = smoothstep(1.05, 0.12, dLeft) * (0.58 + 0.42 * n2);
-  float coolMask = smoothstep(1.12, 0.1, dRight) * (0.62 + 0.38 * n1);
+  float warmMask = smoothstep(1.12, 0.12, dLeft) * (0.62 + 0.38 * n2);
+  float coolMask = smoothstep(1.18, 0.1, dRight) * (0.65 + 0.35 * n1);
 
   vec3 ink = vec3(0.027, 0.031, 0.039);
-  vec3 amber = mix(vec3(0.54, 0.29, 0.12), vec3(0.82, 0.46, 0.18), n2);
-  vec3 cerulean = mix(vec3(0.14, 0.36, 0.68), vec3(0.32, 0.74, 0.98), n1);
+  vec3 amber = mix(vec3(0.56, 0.3, 0.12), vec3(0.84, 0.47, 0.19), n2);
+  vec3 cerulean = mix(vec3(0.14, 0.38, 0.7), vec3(0.32, 0.74, 0.98), n1);
   vec3 foam = vec3(0.545, 0.953, 0.902);
 
   vec3 col = ink;
-  col += amber * warmMask * 0.72;
-  col += cerulean * coolMask * 0.78;
+  col += amber * warmMask * 0.78;
+  col += cerulean * coolMask * 0.82;
   col += foam * pow(coolMask, 2.8) * 0.28;
 
   // Pitch-black center diagonal trough for crisp hero headline contrast
   float trough = exp(-pow((p.x * 1.15 + p.y * 0.42 + (n1 - 0.5) * 0.24) * 2.2, 2.0));
-  col = mix(col, ink * 0.85, trough * 0.72);
+  col = mix(col, ink * 0.85, trough * 0.66);
 
-  // Subtle drifting star specks
-  vec2 grid = floor((uv + vec2(t * 0.02, -t * 0.015)) * vec2(90.0, 55.0));
+  // Fine drifting atmospheric dust specks
+  vec2 grid = floor((uv + vec2(t * 0.018, -t * 0.012)) * vec2(140.0, 88.0));
   float starSeed = hash(grid);
-  if (starSeed > 0.992) {
-    vec2 cellUv = fract((uv + vec2(t * 0.02, -t * 0.015)) * vec2(90.0, 55.0)) - 0.5;
-    float s = smoothstep(0.28, 0.0, length(cellUv));
-    col += vec3(0.75, 0.92, 1.0) * s * (0.35 + 0.35 * sin(uTime * 1.8 + starSeed * 40.0));
+  if (starSeed > 0.995) {
+    vec2 cellUv = fract((uv + vec2(t * 0.018, -t * 0.012)) * vec2(140.0, 88.0)) - 0.5;
+    float s = smoothstep(0.16, 0.0, length(cellUv));
+    col += vec3(0.75, 0.92, 1.0) * s * (0.14 + 0.14 * sin(uTime * 1.4 + starSeed * 40.0));
   }
 
   // Fine film grain
-  float grain = (hash(uv * uRes + fract(uTime * 7.13)) - 0.5) * 0.055;
+  float grain = (hash(uv * uRes + fract(uTime * 7.13)) - 0.5) * 0.048;
   col += grain;
 
   fragColor = vec4(clamp(col, 0.0, 1.0), 1.0);

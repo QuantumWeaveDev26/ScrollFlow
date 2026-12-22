@@ -336,6 +336,7 @@ const RAW_TEMPLATES: Array<{
     category: "Landing Page",
     description:
       "Desert palace hospitality landing page featuring atmospheric twilight gradients, parallax courtyard photography, and tactile reservation drawers.",
+    video: "rann-mahal-hq.mp4",
     tags: ["landing", "hospitality", "parallax", "editorial"],
   },
   {
@@ -353,6 +354,7 @@ const RAW_TEMPLATES: Array<{
     category: "Landing Page",
     description:
       "Calm bio-wellness landing page with breathing ambient halos, smooth card elevation choreography, and rhythmic metric counters.",
+    video: "ora-v2.mp4",
     tags: ["landing", "wellness", "framer-motion", "clean"],
   },
   {

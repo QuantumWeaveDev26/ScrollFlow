@@ -241,8 +241,8 @@ export function CatalogSection({
             {filteredItems.map((item, idx) => {
               const cardContent = (
                 <>
-                  <span className="card-glow" aria-hidden="true" />
-                  <div className="st-card-media">
+                  <div className="st-card-media" data-kind={kind}>
+                    <span className="card-glow" aria-hidden="true" />
                     <div className="st-card-media-inner">
                       <PreviewArtwork item={item} priority={idx < 6} />
                     </div>
@@ -254,7 +254,7 @@ export function CatalogSection({
                       <div className="st-card-category">{item.category}</div>
                     </div>
                     <span className={item.is3D ? "badge-3d" : "badge-open"}>
-                      {item.is3D ? "3D" : "Open"}
+                      {item.isWalkIn ? "Walk-In" : item.is3D ? "3D" : "Open"}
                     </span>
                   </div>
                 </>

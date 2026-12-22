@@ -526,36 +526,39 @@ export function PreviewArtwork({
   animate = false,
   priority = false,
 }: PreviewArtworkProps) {
-  const [mediaFailed, setMediaFailed] = useState(false);
+  const [posterFailed, setPosterFailed] = useState(false);
+  const [videoFailed, setVideoFailed] = useState(false);
 
   // Shaders always shine best with live procedural canvas (or R2 poster if loaded & static)
-  if (item.kind === "shaders" && (animate || !item.posterUrl || mediaFailed)) {
+  if (item.kind === "shaders" && (animate || !item.posterUrl || posterFailed)) {
     return <ShaderCanvas item={item} animate={animate} />;
   }
 
-  if (item.videoUrl && animate && !mediaFailed) {
+  // Render live R2 video when animated OR when poster is unavailable/404s (e.g., Rann Mahal, Ora)
+  if (item.videoUrl && !videoFailed && (animate || !item.posterUrl || posterFailed)) {
     return (
       <video
         src={item.videoUrl}
-        poster={item.posterUrl}
+        poster={posterFailed ? undefined : item.posterUrl}
         autoPlay
         muted
         loop
         playsInline
-        onError={() => setMediaFailed(true)}
+        preload={animate ? "auto" : "metadata"}
+        onError={() => setVideoFailed(true)}
         style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
       />
     );
   }
 
-  if (item.posterUrl && !mediaFailed) {
+  if (item.posterUrl && !posterFailed) {
     return (
       // eslint-disable-next-line @next/next/no-img-element
       <img
         src={item.posterUrl}
         alt={`${item.title} preview`}
         loading={priority ? "eager" : "lazy"}
-        onError={() => setMediaFailed(true)}
+        onError={() => setPosterFailed(true)}
         style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
       />
     );
