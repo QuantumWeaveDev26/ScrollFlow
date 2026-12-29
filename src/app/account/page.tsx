@@ -14,6 +14,7 @@ interface SavedDraft {
   brandTitle: string;
   headline: string;
   accentColor: string;
+  builderState?: unknown;
   updatedAt: string;
 }
 
@@ -78,54 +79,64 @@ export default function AccountPage() {
           {/* Saved Custom Template Drafts */}
           <div style={{ marginBottom: 56 }}>
             <div className="st-eyebrow" style={{ marginBottom: 16 }}>
-              Saved Custom Template Drafts ({drafts.length})
+              Saved Websites &amp; Drafts ({drafts.length})
             </div>
             {drafts.length === 0 ? (
               <div className="form-card" style={{ padding: "28px 24px" }}>
                 <p style={{ fontSize: 14.5, color: "var(--color-mist)" }}>
-                  No saved editor drafts yet. Open any template and click{" "}
+                  No saved editor drafts yet. Create a new site in the{" "}
+                  <Link href="/builder" style={{ color: "var(--color-foam)" }}>
+                    Website Builder
+                  </Link>{" "}
+                  or open any template and click{" "}
                   <strong style={{ color: "var(--color-bone)" }}>Save Draft</strong>{" "}
-                  inside the Live Full-Site Editor to store your brand variations here.
+                  to store your brand variations here.
                 </p>
               </div>
             ) : (
               <div className="catalog-grid">
-                {drafts.map((d) => (
-                  <div key={d.id} className="form-card" style={{ padding: 20 }}>
-                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
-                      <span className="mono-tag">{d.templateSlug}</span>
-                      <span
-                        style={{
-                          width: 12,
-                          height: 12,
-                          borderRadius: 99,
-                          background: d.accentColor || "var(--color-foam)",
-                        }}
-                      />
+                {drafts.map((d) => {
+                  const isBuilderProject =
+                    Boolean(d.builderState) || d.templateSlug.startsWith("builder-");
+                  const reopenHref = isBuilderProject
+                    ? `/builder?edit=${encodeURIComponent(d.id)}`
+                    : `/templates/${d.templateSlug}?edit=${encodeURIComponent(d.id)}`;
+                  return (
+                    <div key={d.id} className="form-card" style={{ padding: 20 }}>
+                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
+                        <span className="mono-tag">
+                          {isBuilderProject ? "BUILDER PROJECT" : d.templateSlug}
+                        </span>
+                        <span
+                          style={{
+                            width: 12,
+                            height: 12,
+                            borderRadius: 99,
+                            background: d.accentColor || "var(--color-foam)",
+                          }}
+                        />
+                      </div>
+                      <h3 className="font-display" style={{ fontSize: 20, fontWeight: 700, marginTop: 12 }}>
+                        {d.brandTitle || d.templateSlug}
+                      </h3>
+                      <p style={{ fontSize: 13, color: "var(--color-mist)", marginTop: 4 }}>
+                        {d.headline}
+                      </p>
+                      <div style={{ display: "flex", gap: 8, marginTop: 16 }}>
+                        <Link href={reopenHref} className="btn-primary btn-sm">
+                          {isBuilderProject ? "Reopen in Builder →" : "Re-open in Editor →"}
+                        </Link>
+                        <button
+                          type="button"
+                          onClick={() => deleteDraft(d.id)}
+                          className="btn-secondary btn-sm"
+                        >
+                          Delete
+                        </button>
+                      </div>
                     </div>
-                    <h3 className="font-display" style={{ fontSize: 20, fontWeight: 700, marginTop: 12 }}>
-                      {d.brandTitle || d.templateSlug}
-                    </h3>
-                    <p style={{ fontSize: 13, color: "var(--color-mist)", marginTop: 4 }}>
-                      {d.headline}
-                    </p>
-                    <div style={{ display: "flex", gap: 8, marginTop: 16 }}>
-                      <Link
-                        href={`/templates/${d.templateSlug}?edit=${encodeURIComponent(d.id)}`}
-                        className="btn-primary btn-sm"
-                      >
-                        Re-open in Editor →
-                      </Link>
-                      <button
-                        type="button"
-                        onClick={() => deleteDraft(d.id)}
-                        className="btn-secondary btn-sm"
-                      >
-                        Delete
-                      </button>
-                    </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             )}
           </div>

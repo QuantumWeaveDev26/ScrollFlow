@@ -86,7 +86,7 @@ export function createFilm(canvas, { clips, stills = [], focus = () => .5, focus
     const k = Math.min(clips.length - 1, Math.floor(t)), c = clip[k], x = (t - k) * (c.count - 1), i = Math.floor(x), f = x - i;
     if (c.ready) {
       for (let n = 1; n <= 6; n++) { const j = i + n * dir; if (j >= 0 && j < c.count) get(k, j); }
-      let j = i, a = get(k, i);                                    // exact frame, else the nearest decoded one
+      let a = get(k, i);                                    // exact frame, else the nearest decoded one
       for (let n = 1; !a && n < 14; n++) a = bmp.get(k * 1e5 + i - n) || bmp.get(k * 1e5 + i + n);
       if (a) { if (background) { cx.fillStyle = background; cx.fillRect(0, 0, W, H); } else if (fit === 'contain') cx.clearRect(0, 0, W, H);
         put(a, t); const b = f > .01 && i + 1 < c.count && get(k, i + 1); if (b) put(b, t, f); return true; }

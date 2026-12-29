@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { TEMPLATES } from "@/data/catalog";
 import {
   STARTER_PROJECTS,
@@ -65,6 +65,34 @@ export function WebsiteBuilderClient() {
   const [fullscreen, setFullscreen] = useState(false);
   const [saveStatus, setSaveStatus] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const [copiedHtml, setCopiedHtml] = useState(false);
+
+  // Rehydrate saved Builder project if ?edit=<id> is present
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const editId = new URLSearchParams(window.location.search).get("edit");
+    if (!editId) return;
+    let active = true;
+    (async () => {
+      try {
+        const res = await fetch(`/api/custom-templates?id=${encodeURIComponent(editId)}`, {
+          cache: "no-store",
+        });
+        if (!res.ok) return;
+        const data = await res.json();
+        const saved = data?.edit?.builderState as BuilderProject | undefined;
+        if (!active || !saved || !Array.isArray(saved.sections) || saved.sections.length === 0) {
+          return;
+        }
+        setProject(saved);
+        setSelectedId(saved.sections[0].id);
+      } catch {
+        // ignore network errors during optional draft reload
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const selectedSection =
     project.sections.find((s) => s.id === selectedId) ?? project.sections[0];
