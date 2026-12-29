@@ -8,8 +8,7 @@ import { CommandSearch } from "./CommandSearch";
 
 const NAV_ITEMS = [
   { label: "Library", href: "/templates" },
-  { label: "Walk-In", href: "/walk-in" },
-  { label: "Cinematic", href: "/cinematic-scroll", isNew: true },
+  { label: "Skills", href: "/skills", isNew: true },
   { label: "Components", href: "/components" },
   { label: "Shaders", href: "/shaders" },
   { label: "Sections", href: "/sections" },

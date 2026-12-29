@@ -8,6 +8,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
     "",
     "/builder",
     "/templates",
+    "/skills",
+    "/3d-builder",
     "/cinematic-scroll",
     "/walk-in",
     "/free",

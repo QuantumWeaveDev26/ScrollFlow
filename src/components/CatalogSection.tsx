@@ -260,9 +260,11 @@ export function CatalogSection({
                         ? "Walk-In"
                         : item.isCinematic
                           ? "Cinematic"
-                          : item.is3D
-                            ? "3D"
-                            : "Open"}
+                          : item.is3DBuilder
+                            ? "3D MIT"
+                            : item.is3D
+                              ? "3D"
+                              : "Open"}
                     </span>
                   </div>
                 </>

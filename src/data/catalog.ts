@@ -15,6 +15,7 @@ export interface CatalogItem {
   isStarter?: boolean;
   isWalkIn?: boolean;
   isCinematic?: boolean;
+  is3DBuilder?: boolean;
   githubUrl?: string;
   posterUrl?: string;
   videoUrl?: string;
@@ -193,6 +194,7 @@ function makeItem(
     isStarter?: boolean;
     isWalkIn?: boolean;
     isCinematic?: boolean;
+    is3DBuilder?: boolean;
     githubUrl?: string;
     poster?: string;
     video?: string;
@@ -218,7 +220,7 @@ function makeItem(
     ? raw.video.startsWith("/") || raw.video.startsWith("http")
       ? raw.video
       : `${R2_BASE}/${raw.video}`
-    : raw.kind === "templates" && !raw.isWalkIn && !raw.isCinematic
+    : raw.kind === "templates" && !raw.isWalkIn && !raw.isCinematic && !raw.is3DBuilder
       ? `${R2_BASE}/${slug}.mp4`
       : undefined;
 
@@ -237,6 +239,7 @@ function makeItem(
     isStarter: raw.isStarter,
     isWalkIn: raw.isWalkIn,
     isCinematic: raw.isCinematic,
+    is3DBuilder: raw.is3DBuilder,
     githubUrl: raw.githubUrl,
     posterUrl: resolvedPoster,
     videoUrl: resolvedVideo,
@@ -260,7 +263,7 @@ function makeItem(
 }
 
 // ============================================================
-// 57 Templates (29 Homepage + 11 Starter + 6 Walk-In + 10 Cinematic Scroll + 1 extra)
+// 66 Templates (30 Homepage + 11 Starter + 7 Walk-In + 10 Cinematic Scroll + 8 3D Builder)
 // ============================================================
 
 const RAW_TEMPLATES: Array<{
@@ -274,6 +277,7 @@ const RAW_TEMPLATES: Array<{
   isStarter?: boolean;
   isWalkIn?: boolean;
   isCinematic?: boolean;
+  is3DBuilder?: boolean;
   githubUrl?: string;
   tags?: string[];
 }> = [
@@ -836,6 +840,116 @@ const RAW_TEMPLATES: Array<{
     githubUrl: "https://github.com/Motionsites-AI/cinematic-scroll",
     tags: ["cinematic-scroll", "gallery", "pull-back", "film", "open-source"],
   },
+  // 7th Walk-In Skill Template (MIT — Motionsites-AI/climbing-gym)
+  {
+    title: "Climbing Gym",
+    slug: "climbing-gym",
+    category: "Walk-In",
+    description:
+      "An interactive 3D walk through a climbing gym: live light and hold switches, walk-in camera, minimap and a day pass.",
+    poster: "/walk-in/climbing-gym.jpg",
+    is3D: true,
+    isWalkIn: true,
+    githubUrl: "https://github.com/Motionsites-AI/climbing-gym",
+    tags: ["walk-in", "threejs", "interactive", "minimap", "gym", "open-source"],
+  },
+  // 8 Open-Source 3D Website Builder Templates (MIT — Motionsites-AI/3d-website-builder)
+  {
+    title: "Big Wave Rider",
+    slug: "big-wave-rider",
+    category: "3D Builder",
+    description:
+      "A jet ski over giant waves in a live ocean. Press Play and ride it yourself — full Three.js scene in one HTML file.",
+    poster: "/3d-builder/big-wave-rider.webp",
+    is3D: true,
+    is3DBuilder: true,
+    githubUrl: "https://github.com/Motionsites-AI/big-wave-rider",
+    tags: ["3d-builder", "threejs", "ocean", "playable", "open-source"],
+  },
+  {
+    title: "Hot Sauce",
+    slug: "hot-sauce",
+    category: "3D Builder",
+    description:
+      "One glass bottle stays in the middle while the page scrolls behind it, bending giant type through the sauce.",
+    poster: "/3d-builder/hot-sauce.webp",
+    is3D: true,
+    is3DBuilder: true,
+    githubUrl: "https://github.com/Motionsites-AI/hot-sauce",
+    tags: ["3d-builder", "threejs", "glass", "refraction", "food", "open-source"],
+  },
+  {
+    title: "Auvane Hearing Aids",
+    slug: "auvane-hearing-aids",
+    category: "3D Builder",
+    description:
+      "A pearl case opens and scrolling takes a pair of hearing aids apart, down to a glowing core — modelled in code.",
+    poster: "/3d-builder/auvane-hearing-aids.webp",
+    is3D: true,
+    is3DBuilder: true,
+    githubUrl: "https://github.com/Motionsites-AI/auvane-hearing-aids",
+    tags: ["3d-builder", "threejs", "hardware", "exploded-view", "open-source"],
+  },
+  {
+    title: "Blood Lab",
+    slug: "blood-lab",
+    category: "3D Builder",
+    description:
+      "Red blood cells stream past and bump into each other, then the scene shrinks cleanly into a full landing page.",
+    poster: "/3d-builder/blood-lab.webp",
+    is3D: true,
+    is3DBuilder: true,
+    githubUrl: "https://github.com/Motionsites-AI/blood-lab",
+    tags: ["3d-builder", "threejs", "biotech", "particles", "open-source"],
+  },
+  {
+    title: "VHS Archive",
+    slug: "vhs-archive",
+    category: "3D Builder",
+    description:
+      "Drag through a curved shelf of worn VHS tapes and open one for its story. Pure CSS 3D — zero library needed.",
+    poster: "/3d-builder/vhs-archive.webp",
+    is3D: true,
+    is3DBuilder: true,
+    githubUrl: "https://github.com/Motionsites-AI/vhs-archive",
+    tags: ["3d-builder", "css-3d", "archive", "retro", "open-source"],
+  },
+  {
+    title: "Feather Atlas",
+    slug: "feather-atlas",
+    category: "3D Builder",
+    description:
+      "Turn and zoom a detailed 3D hoopoe and kingfisher, with interactive species field notes beside them.",
+    poster: "/3d-builder/feather-atlas.webp",
+    is3D: true,
+    is3DBuilder: true,
+    githubUrl: "https://github.com/Motionsites-AI/feather-atlas",
+    tags: ["3d-builder", "threejs", "interactive", "specimen", "open-source"],
+  },
+  {
+    title: "Glass Ornaments",
+    slug: "glass-ornaments",
+    category: "3D Builder",
+    description:
+      "A glass tree in falling snow, then three ornaments tumble in one by one, each with a basket and order form.",
+    poster: "/3d-builder/glass-ornaments.webp",
+    is3D: true,
+    is3DBuilder: true,
+    githubUrl: "https://github.com/Motionsites-AI/glass-ornaments",
+    tags: ["3d-builder", "threejs", "ecommerce", "glass", "open-source"],
+  },
+  {
+    title: "Future Fashion",
+    slug: "future-fashion",
+    category: "3D Builder",
+    description:
+      "A translucent blue glass figure turns toward the cursor while the headline slides past above the clouds.",
+    poster: "/3d-builder/future-fashion.webp",
+    is3D: true,
+    is3DBuilder: true,
+    githubUrl: "https://github.com/Motionsites-AI/future-fashion",
+    tags: ["3d-builder", "threejs", "fashion", "cursor", "open-source"],
+  },
 ];
 
 export const TEMPLATES: CatalogItem[] = RAW_TEMPLATES.map((t, i) =>
@@ -1132,7 +1246,7 @@ export function getItemById(id: string): CatalogItem | undefined {
 }
 
 export const CATEGORY_FILTERS: Record<CatalogKind, string[]> = {
-  templates: ["All", "Cinematic Scroll", "Walk-In", "Landing Page", "Hero Section", "Portfolio", "Ecommerce", "3D Website", "Background"],
+  templates: ["All", "3D Builder", "Cinematic Scroll", "Walk-In", "Landing Page", "Hero Section", "Portfolio", "Ecommerce", "3D Website", "Background"],
   components: ["All", "Button", "Navigation", "Card", "Input", "Loader", "3D", "Text", "Background"],
   shaders: ["All", "Glass", "Solid", "Smoke", "ASCII", "Paper", "Light", "Pixel", "Particles"],
   sections: ["All", "Features", "Contact", "CTA", "Footer"],
@@ -1141,6 +1255,7 @@ export const CATEGORY_FILTERS: Record<CatalogKind, string[]> = {
 
 export const LIBRARY_COUNTS = {
   templates: TEMPLATES.length,
+  threeDBuilder: TEMPLATES.filter((t) => t.is3DBuilder).length,
   cinematicScroll: TEMPLATES.filter((t) => t.isCinematic).length,
   walkIn: TEMPLATES.filter((t) => t.isWalkIn).length,
   components: COMPONENTS.length,

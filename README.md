@@ -4,13 +4,14 @@ Open-access Next.js App Router platform for scroll-driven websites, **Cinematic 
 
 No pricing tiers, no paywalls, and zero native C++ dependencies.
 
-## Library Contents (182 Items)
+## Library Contents (191 Items)
 
-- **57 Website Templates** — including:
+- **66 Website Templates** — including:
   - **30** Homepage & 3D WebGL templates
   - **11** Starter templates (`/free`)
   - **10** **Cinematic Scroll** designs (`/cinematic-scroll`, MIT — `Motionsites-AI/cinematic-scroll`) with animated `.webp` previews, verbatim prompts, `SKILL.md`, `craft.md`, `media.md`, and `scrub.js`
-  - **6** **Walk-In Skill** designs (`/walk-in`, MIT — `Motionsites-AI/walk-in-skill`) with animated `.webp` previews and verbatim prompts
+  - **8** **3D Website Builder** designs (`/3d-builder`, MIT — `Motionsites-AI/3d-website-builder`) with animated `.webp` previews, live demos, verbatim prompts, `SKILL.md`, `craft.md`, `models.md`, and `stage.js`
+  - **7** **Walk-In Skill** designs (`/walk-in`, MIT — `Motionsites-AI/walk-in-skill` + `climbing-gym`) with previews and verbatim prompts
 - **33 Components** (`/components`) — buttons, navigation, cards, inputs, loaders, 3D, text
 - **30 GPU Shaders** (`/shaders`) — glass, solid, smoke, ASCII, paper, light, pixel, particles
 - **32 Sections** (`/sections`) — features, contact, CTAs, footers
@@ -18,11 +19,12 @@ No pricing tiers, no paywalls, and zero native C++ dependencies.
 
 ## Key Features
 
-- **In-Website Website Builder (`/builder`)** — create a new responsive website directly inside ScrollFlow from 4 starter presets or any of the 57 templates. Add, edit, reorder, or remove sections (`Hero`, `Features`, `Stats`, `About`, `FAQ`, `CTA`, `Footer`), switch color themes & font pairings, preview in Desktop / Tablet / Mobile / Fullscreen, save drafts to `/account`, and export self-contained `index.html` or React `.tsx`.
+- **Skills Hub (`/skills`)** — all 3 integrated MIT skills (25 full sites) in one place.
+- **In-Website Website Builder (`/builder`)** — create a new responsive website directly inside ScrollFlow from 4 starter presets or any of the 66 templates. Add, edit, reorder, or remove sections (`Hero`, `Features`, `Stats`, `About`, `FAQ`, `CTA`, `Footer`), switch color themes & font pairings, preview in Desktop / Tablet / Mobile / Fullscreen, save drafts to `/account`, and export self-contained `index.html` or React `.tsx`.
 - **Live Full-Site Template Editor (`/templates/[slug]`)** — edit brand copy, CTAs, email, and colors live with Desktop/Mobile/Fullscreen iframe preview, HTML/TSX export, and verbatim prompts prefixed with your overrides.
-- **Global Search (`⌘K` / `Ctrl+K`)** — instant search across all 182 items and pages.
+- **Global Search (`⌘K` / `Ctrl+K`)** — instant search across all 191 items and pages.
 - **Saved Workspace (`/account`)** — bookmark favorites, reopen saved Builder projects (`/builder?edit=<id>`), and reopen template drafts (`/templates/[slug]?edit=<id>`).
-- **MCP Server (`/api/mcp`, v1.2.0)** — JSON-RPC 2.0 endpoint with CORS exposing `search_library`, `get_prompt`, `get_walk_in_skill`, `get_cinematic_scroll_skill`, and `list_categories`.
+- **MCP Server (`/api/mcp`, v1.3.0)** — JSON-RPC 2.0 endpoint with CORS exposing `search_library`, `get_prompt`, `get_3d_builder_skill`, `get_walk_in_skill`, `get_cinematic_scroll_skill`, and `list_categories`.
 
 ## Quick Start
 

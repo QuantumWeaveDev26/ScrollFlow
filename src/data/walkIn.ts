@@ -93,6 +93,19 @@ export const WALK_IN_SITES: WalkInSiteMeta[] = [
     cloneCommand: "Clone https://github.com/Motionsites-AI/alpine-tower-ride and preview it.",
     promptFilename: "alpine-tower-ride.md",
   },
+  {
+    slug: "climbing-gym",
+    title: "Climbing Gym",
+    walkStyle: "Interactive 3D walk-through with live light/hold switches & minimap",
+    bestFor: "Climbing gyms, fitness spaces, studios & interactive venue tours",
+    description:
+      "An interactive 3D walk through a climbing gym: live light and hold switches, walk-in camera, minimap and a day pass.",
+    webpPath: "/walk-in/climbing-gym.jpg",
+    githubUrl: "https://github.com/Motionsites-AI/climbing-gym",
+    liveDemoUrl: "https://motionsites-ai.github.io/climbing-gym/",
+    cloneCommand: "Clone https://github.com/Motionsites-AI/climbing-gym and preview it.",
+    promptFilename: "climbing-gym.md",
+  },
 ];
 
 const WALK_IN_DIR = path.join(process.cwd(), "src", "data", "walk-in");

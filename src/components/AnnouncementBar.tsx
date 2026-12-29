@@ -8,7 +8,7 @@ export function AnnouncementBar() {
         <span className="announcement-dot animate-pulse-dot" />
         <span className="announcement-tag">Open Access</span>
         <span className="announcement-copy">
-          {LIBRARY_COUNTS.templates} templates · Walk-In &amp; Cinematic Scroll
+          {LIBRARY_COUNTS.templates} templates · 3D Builder, Cinematic &amp; Walk-In
         </span>
         <Link href="/templates" className="announcement-cta">
           Explore →

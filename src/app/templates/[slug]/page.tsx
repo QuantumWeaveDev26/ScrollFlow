@@ -6,6 +6,7 @@ import { TemplateDetailActions } from "@/components/TemplateDetailActions";
 import { TEMPLATES, getTemplateBySlug } from "@/data/catalog";
 import { readWalkInPrompt } from "@/data/walkIn";
 import { readCinematicPrompt } from "@/data/cinematicScroll";
+import { readThreeDPrompt } from "@/data/threeDBuilder";
 
 export function generateStaticParams() {
   return TEMPLATES.map((t) => ({ slug: t.slug }));
@@ -38,7 +39,9 @@ export default async function TemplateDetailPage({
     ? readWalkInPrompt(item.slug)
     : item.isCinematic
       ? readCinematicPrompt(item.slug)
-      : null;
+      : item.is3DBuilder
+        ? readThreeDPrompt(item.slug)
+        : null;
 
   const related = TEMPLATES.filter(
     (t) => t.slug !== item.slug && t.category === item.category
@@ -77,9 +80,11 @@ export default async function TemplateDetailPage({
                   ? "Walk-In Skill · MIT Open Source"
                   : item.isCinematic
                     ? "Cinematic Scroll · MIT Open Source"
-                    : item.is3D
-                      ? "3D Collection · Open Access"
-                      : "Open Access"}
+                    : item.is3DBuilder
+                      ? "3D Website Builder · MIT Open Source"
+                      : item.is3D
+                        ? "3D Collection · Open Access"
+                        : "Open Access"}
               </span>
             </div>
             <h1 className="st-section-title">{item.title}</h1>

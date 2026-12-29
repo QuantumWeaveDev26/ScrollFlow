@@ -466,7 +466,9 @@ export function ${cname}() {
               {verbatimPrompt
                 ? item.isCinematic
                   ? "Full Cinematic Prompt (Verbatim)"
-                  : "Full Walk-In Prompt (Verbatim)"
+                  : item.is3DBuilder
+                    ? "Full 3D Prompt (Verbatim)"
+                    : "Full Walk-In Prompt (Verbatim)"
                 : "AI Rebuild Prompt"}
             </button>
             <button

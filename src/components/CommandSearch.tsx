@@ -7,9 +7,11 @@ import { ALL_CATALOG_ITEMS } from "@/data/catalog";
 
 const QUICK_PAGES = [
   { label: "Website Builder (Create New Site)", sub: "Build, preview & export HTML/TSX inside ScrollFlow", href: "/builder", badge: "NEW" },
-  { label: "All Templates Library", sub: "Browse & edit 57 templates", href: "/templates", badge: "PAGE" },
-  { label: "Cinematic Scroll (10 MIT Sites)", sub: "Emberbun, Ambrel, Coffee Spiral, Stride...", href: "/cinematic-scroll", badge: "NEW" },
-  { label: "Walk-In Skill (6 MIT Sites)", sub: "Bakery Tour, Gym Flythrough, Ghost Gallery...", href: "/walk-in", badge: "SKILL" },
+  { label: "All Templates Library", sub: "Browse & edit 66 templates", href: "/templates", badge: "PAGE" },
+  { label: "Skills Hub (25 MIT Sites)", sub: "3D Builder, Cinematic Scroll & Walk-In Skills", href: "/skills", badge: "HUB" },
+  { label: "3D Website Builder (8 MIT Sites)", sub: "Big Wave Rider, Hot Sauce, Auvane, Blood Lab...", href: "/3d-builder", badge: "3D" },
+  { label: "Cinematic Scroll (10 MIT Sites)", sub: "Emberbun, Ambrel, Coffee Spiral, Stride...", href: "/cinematic-scroll", badge: "SKILL" },
+  { label: "Walk-In Skill (7 MIT Sites)", sub: "Bakery Tour, Climbing Gym, Ghost Gallery...", href: "/walk-in", badge: "SKILL" },
   { label: "Interactive Components", sub: "Buttons, navbars, cards, inputs, loaders", href: "/components", badge: "PAGE" },
   { label: "GPU Shaders", sub: "Glass drops, ASCII torus, nebula smoke, particles", href: "/shaders", badge: "PAGE" },
   { label: "Modular Sections", sub: "Footers, CTAs, feature grids, studio contact", href: "/sections", badge: "PAGE" },
@@ -91,7 +93,9 @@ export function CommandSearch() {
           ? "WALK-IN"
           : i.isCinematic
             ? "CINEMATIC"
-            : i.kind.toUpperCase(),
+            : i.is3DBuilder
+              ? "3D MIT"
+              : i.kind.toUpperCase(),
       }));
     return [...pageHits, ...itemHits];
   }, [query]);

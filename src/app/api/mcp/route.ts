@@ -7,23 +7,24 @@ import {
 } from "@/data/catalog";
 import { readWalkInDocs, readWalkInPrompt } from "@/data/walkIn";
 import { readCinematicDocs, readCinematicPrompt } from "@/data/cinematicScroll";
+import { readThreeDDocs, readThreeDPrompt } from "@/data/threeDBuilder";
 
 const SERVER_INFO = {
   name: "scrollflow-mcp",
-  version: "1.2.0",
+  version: "1.3.0",
 };
 
 const MCP_TOOLS = [
   {
     name: "search_library",
     description:
-      "Search ScrollFlow templates (including Walk-In Skill & Cinematic Scroll sites), interactive components, GPU shaders, page sections, and UI app screens.",
+      "Search ScrollFlow templates (including 3D Website Builder, Cinematic Scroll & Walk-In Skill sites), interactive components, GPU shaders, page sections, and UI app screens.",
     inputSchema: {
       type: "object",
       properties: {
         query: {
           type: "string",
-          description: "Search keywords (e.g. 'cinematic-scroll', 'walk-in', '3D hero', 'glass', 'footer', 'dashboard')",
+          description: "Search keywords (e.g. '3d-builder', 'cinematic-scroll', 'walk-in', 'glass', 'footer', 'dashboard')",
         },
         kind: {
           type: "string",
@@ -40,14 +41,14 @@ const MCP_TOOLS = [
   {
     name: "get_prompt",
     description:
-      "Fetch the full AI rebuild prompt (including verbatim 7KB-37KB Walk-In & Cinematic Scroll prompts) and starter React/Next.js source code for any ScrollFlow item.",
+      "Fetch the full AI rebuild prompt (including verbatim 7KB-40KB 3D Builder, Walk-In & Cinematic Scroll prompts) and starter React/Next.js source code for any ScrollFlow item.",
     inputSchema: {
       type: "object",
       required: ["slug"],
       properties: {
         slug: {
           type: "string",
-          description: "Item slug (e.g. 'burger-stack', 'protein-bars', 'bakery-tour', 'rotunda', 'lens-drops')",
+          description: "Item slug (e.g. 'big-wave-rider', 'hot-sauce', 'burger-stack', 'climbing-gym', 'bakery-tour')",
         },
       },
     },
@@ -78,6 +79,21 @@ const MCP_TOOLS = [
           type: "string",
           enum: ["skill", "craft", "media", "scrub"],
           description: "Which Cinematic Scroll document or script to retrieve (default: skill)",
+        },
+      },
+    },
+  },
+  {
+    name: "get_3d_builder_skill",
+    description:
+      "Return the bundled Motionsites-AI 3D Website Builder instructions and engine (SKILL.md, craft.md, models.md, stage.js).",
+    inputSchema: {
+      type: "object",
+      properties: {
+        doc: {
+          type: "string",
+          enum: ["skill", "craft", "models", "stage"],
+          description: "Which 3D Website Builder document or script to retrieve (default: skill)",
         },
       },
     },
@@ -206,6 +222,26 @@ export async function POST(req: Request) {
         });
       }
 
+      if (toolName === "get_3d_builder_skill") {
+        const docs = readThreeDDocs();
+        const which = String(args.doc ?? "skill");
+        const text =
+          which === "craft"
+            ? docs.craftMd
+            : which === "models"
+              ? docs.modelsMd
+              : which === "stage"
+                ? docs.stageJs
+                : docs.skillMd;
+        return jsonResponse({
+          jsonrpc: "2.0",
+          id,
+          result: {
+            content: [{ type: "text", text }],
+          },
+        });
+      }
+
       if (toolName === "search_library") {
         const q = String(args.query ?? "").trim().toLowerCase();
         const kind = args.kind as CatalogKind | undefined;
@@ -269,7 +305,9 @@ export async function POST(req: Request) {
           ? readWalkInPrompt(found.slug) || found.prompt
           : found.isCinematic
             ? readCinematicPrompt(found.slug) || found.prompt
-            : found.prompt;
+            : found.is3DBuilder
+              ? readThreeDPrompt(found.slug) || found.prompt
+              : found.prompt;
 
         return jsonResponse({
           jsonrpc: "2.0",
