@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { ALL_CATALOG_ITEMS } from "@/data/catalog";
 
 const QUICK_PAGES = [
+  { label: "Website Builder (Create New Site)", sub: "Build, preview & export HTML/TSX inside ScrollFlow", href: "/builder", badge: "NEW" },
   { label: "All Templates Library", sub: "Browse & edit 57 templates", href: "/templates", badge: "PAGE" },
   { label: "Cinematic Scroll (10 MIT Sites)", sub: "Emberbun, Ambrel, Coffee Spiral, Stride...", href: "/cinematic-scroll", badge: "NEW" },
   { label: "Walk-In Skill (6 MIT Sites)", sub: "Bakery Tour, Gym Flythrough, Ghost Gallery...", href: "/walk-in", badge: "SKILL" },

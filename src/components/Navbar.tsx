@@ -77,8 +77,8 @@ export function Navbar() {
               Log in
             </Link>
           )}
-          <Link href="/templates" className="btn-primary btn-sm desktop-only-action">
-            Browse Library
+          <Link href="/builder" className="btn-primary btn-sm desktop-only-action">
+            + Create Website
           </Link>
           <button
             type="button"

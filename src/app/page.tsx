@@ -47,12 +47,12 @@ export default function HomePage() {
           </p>
 
           <div className="hero-cta-row">
-            <Link href="/templates" className="btn-primary">
-              Explore the library →
+            <Link href="/builder" className="btn-primary">
+              + Create a website →
             </Link>
-            <a href="#library" className="btn-secondary">
-              Browse below
-            </a>
+            <Link href="/templates" className="btn-secondary">
+              Explore the library
+            </Link>
           </div>
 
           <div className="social-proof">

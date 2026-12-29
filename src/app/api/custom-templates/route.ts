@@ -39,6 +39,7 @@ export async function POST(req: Request) {
         accentColor: String(body.accentColor ?? "#8bf3e6").trim(),
         accentSecondary: String(body.accentSecondary ?? "#46b7ff").trim(),
         customNotes: String(body.customNotes ?? "").trim(),
+        builderState: body.builderState ?? undefined,
         updatedAt: new Date().toISOString(),
       };
       db.customEdits.unshift(record);

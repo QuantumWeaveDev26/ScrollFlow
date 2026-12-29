@@ -55,6 +55,7 @@ export interface CustomTemplateEditRecord {
   accentColor: string;
   accentSecondary: string;
   customNotes: string;
+  builderState?: unknown;
   updatedAt: string;
 }
 

@@ -6,6 +6,7 @@ const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://scrollflow.app";
 export default function sitemap(): MetadataRoute.Sitemap {
   const staticRoutes = [
     "",
+    "/builder",
     "/templates",
     "/cinematic-scroll",
     "/walk-in",

@@ -200,6 +200,7 @@ export function Footer() {
           <div>
             <div className="footer-col-title">Product</div>
             <ul className="footer-links">
+              <li><Link href="/builder">Website Builder</Link></li>
               <li><Link href="/mcp">ScrollFlow MCP</Link></li>
               <li><Link href="/ebook">eBook</Link></li>
               <li><Link href="/why-scrollflow">Why ScrollFlow?</Link></li>
