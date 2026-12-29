@@ -18,7 +18,8 @@ export async function GET(req: Request) {
   const kind = searchParams.get("kind") as CatalogKind | null;
   const category = searchParams.get("category")?.trim().toLowerCase();
   const q = searchParams.get("q")?.trim().toLowerCase();
-  const limit = Number(searchParams.get("limit") || "100");
+  const limitParam = searchParams.get("limit");
+  const limit = limitParam ? Number(limitParam) : null;
 
   let items =
     kind && VALID_KINDS.includes(kind)
@@ -40,6 +41,9 @@ export async function GET(req: Request) {
 
   return NextResponse.json({
     total: items.length,
-    items: items.slice(0, Math.min(Math.max(limit, 1), 200)),
+    items:
+      limit && Number.isFinite(limit)
+        ? items.slice(0, Math.min(Math.max(limit, 1), 500))
+        : items,
   });
 }
