@@ -44,6 +44,7 @@ export interface CopyEventRecord {
 
 export interface CustomTemplateEditRecord {
   id: string;
+  userId?: string;
   templateSlug: string;
   brandTitle: string;
   eyebrow: string;

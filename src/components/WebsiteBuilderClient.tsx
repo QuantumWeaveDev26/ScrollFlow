@@ -57,42 +57,136 @@ function downloadFile(filename: string, content: string, mime: string) {
   URL.revokeObjectURL(url);
 }
 
+const AUTOSAVE_KEY = "scrollflow-builder-autosave-v1";
+
 export function WebsiteBuilderClient() {
-  const [project, setProject] = useState<BuilderProject>(STARTER_PROJECTS[0].project);
+  const [project, setProjectRaw] = useState<BuilderProject>(STARTER_PROJECTS[0].project);
+  const [past, setPast] = useState<BuilderProject[]>([]);
+  const [future, setFuture] = useState<BuilderProject[]>([]);
   const [selectedId, setSelectedId] = useState<string>(STARTER_PROJECTS[0].project.sections[0].id);
   const [leftTab, setLeftTab] = useState<"sections" | "theme" | "settings">("sections");
   const [viewport, setViewport] = useState<"desktop" | "tablet" | "mobile">("desktop");
   const [fullscreen, setFullscreen] = useState(false);
-  const [saveStatus, setSaveStatus] = useState<"idle" | "saving" | "saved" | "error">("idle");
+  const [saveStatus, setSaveStatus] = useState<"idle" | "saving" | "saved" | "local" | "error">("idle");
+  const [saveMessage, setSaveMessage] = useState<string>("");
   const [copiedHtml, setCopiedHtml] = useState(false);
 
-  // Rehydrate saved Builder project if ?edit=<id> is present
+  const commitProject = (updater: BuilderProject | ((prev: BuilderProject) => BuilderProject)) => {
+    setProjectRaw((prev) => {
+      const next = typeof updater === "function" ? updater(prev) : updater;
+      if (next === prev) return prev;
+      setPast((p) => [...p.slice(-24), prev]);
+      setFuture([]);
+      return next;
+    });
+  };
+
+  const handleUndo = () => {
+    if (past.length === 0) return;
+    const previous = past[past.length - 1];
+    setPast((p) => p.slice(0, -1));
+    setFuture((f) => [project, ...f.slice(0, 24)]);
+    setProjectRaw(previous);
+    if (previous.sections[0] && !previous.sections.some((s) => s.id === selectedId)) {
+      setSelectedId(previous.sections[0].id);
+    }
+  };
+
+  const handleRedo = () => {
+    if (future.length === 0) return;
+    const next = future[0];
+    setFuture((f) => f.slice(1));
+    setPast((p) => [...p.slice(-24), project]);
+    setProjectRaw(next);
+    if (next.sections[0] && !next.sections.some((s) => s.id === selectedId)) {
+      setSelectedId(next.sections[0].id);
+    }
+  };
+
+  // Rehydrate saved Builder project if ?edit=<id> is present, else restore localStorage autosave
   useEffect(() => {
     if (typeof window === "undefined") return;
     const editId = new URLSearchParams(window.location.search).get("edit");
-    if (!editId) return;
     let active = true;
+
+    const restoreLocal = () => {
+      try {
+        const raw = window.localStorage.getItem(AUTOSAVE_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw) as BuilderProject | undefined;
+        if (active && parsed && Array.isArray(parsed.sections) && parsed.sections.length > 0) {
+          setProjectRaw(parsed);
+          setSelectedId(parsed.sections[0].id);
+        }
+      } catch {
+        // ignore invalid localStorage data
+      }
+    };
+
+    if (!editId) {
+      const raf = requestAnimationFrame(restoreLocal);
+      return () => {
+        active = false;
+        cancelAnimationFrame(raf);
+      };
+    }
+
     (async () => {
       try {
         const res = await fetch(`/api/custom-templates?id=${encodeURIComponent(editId)}`, {
           cache: "no-store",
         });
-        if (!res.ok) return;
+        if (!res.ok) {
+          restoreLocal();
+          return;
+        }
         const data = await res.json();
         const saved = data?.edit?.builderState as BuilderProject | undefined;
         if (!active || !saved || !Array.isArray(saved.sections) || saved.sections.length === 0) {
           return;
         }
-        setProject(saved);
+        setProjectRaw(saved);
         setSelectedId(saved.sections[0].id);
       } catch {
-        // ignore network errors during optional draft reload
+        restoreLocal();
       }
     })();
+
     return () => {
       active = false;
     };
   }, []);
+
+  // Auto-save active project to localStorage
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const timer = setTimeout(() => {
+      try {
+        window.localStorage.setItem(AUTOSAVE_KEY, JSON.stringify(project));
+      } catch {
+        // ignore storage quota errors
+      }
+    }, 400);
+    return () => clearTimeout(timer);
+  }, [project]);
+
+  // Keyboard Undo / Redo shortcuts (skip when typing inside form inputs)
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "z") {
+        e.preventDefault();
+        if (e.shiftKey) handleRedo();
+        else handleUndo();
+      } else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "y") {
+        e.preventDefault();
+        handleRedo();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  });
 
   const selectedSection =
     project.sections.find((s) => s.id === selectedId) ?? project.sections[0];
@@ -100,7 +194,7 @@ export function WebsiteBuilderClient() {
   const previewHtml = useMemo(() => generateBuilderHtml(project), [project]);
 
   const updateSection = (id: string, patch: Partial<BuilderSection>) => {
-    setProject((prev) => ({
+    commitProject((prev) => ({
       ...prev,
       sections: prev.sections.map((s) => (s.id === id ? { ...s, ...patch } : s)),
     }));
@@ -108,7 +202,7 @@ export function WebsiteBuilderClient() {
 
   const addSection = (type: BuilderSectionType) => {
     const next = createSection(type);
-    setProject((prev) => {
+    commitProject((prev) => {
       const footerIdx = prev.sections.findIndex((s) => s.type === "footer");
       const sections = [...prev.sections];
       if (type !== "footer" && footerIdx >= 0) {
@@ -122,7 +216,7 @@ export function WebsiteBuilderClient() {
   };
 
   const removeSection = (id: string) => {
-    setProject((prev) => {
+    commitProject((prev) => {
       if (prev.sections.length <= 1) return prev;
       const sections = prev.sections.filter((s) => s.id !== id);
       if (selectedId === id) setSelectedId(sections[0].id);
@@ -131,7 +225,7 @@ export function WebsiteBuilderClient() {
   };
 
   const moveSection = (id: string, dir: -1 | 1) => {
-    setProject((prev) => {
+    commitProject((prev) => {
       const idx = prev.sections.findIndex((s) => s.id === id);
       const target = idx + dir;
       if (idx < 0 || target < 0 || target >= prev.sections.length) return prev;
@@ -145,7 +239,7 @@ export function WebsiteBuilderClient() {
     const found = STARTER_PROJECTS.find((p) => p.id === starterId);
     if (!found) return;
     const cloned: BuilderProject = JSON.parse(JSON.stringify(found.project));
-    setProject(cloned);
+    commitProject(cloned);
     setSelectedId(cloned.sections[0]?.id ?? "");
   };
 
@@ -188,12 +282,19 @@ export function WebsiteBuilderClient() {
       },
       sections: [hero, features, cta, footer],
     };
-    setProject(next);
+    commitProject(next);
     setSelectedId(hero.id);
   };
 
   const handleSave = async () => {
     setSaveStatus("saving");
+    setSaveMessage("");
+    try {
+      window.localStorage.setItem(AUTOSAVE_KEY, JSON.stringify(project));
+    } catch {
+      // ignore localStorage errors
+    }
+
     try {
       const hero = project.sections.find((s) => s.type === "hero");
       const res = await fetch("/api/custom-templates", {
@@ -214,11 +315,21 @@ export function WebsiteBuilderClient() {
           builderState: project,
         }),
       });
-      setSaveStatus(res.ok ? "saved" : "error");
-      setTimeout(() => setSaveStatus("idle"), 2800);
+      if (res.status === 401) {
+        setSaveStatus("local");
+        setSaveMessage("Saved locally in this browser. Sign in to sync to your Account (/account).");
+        return;
+      }
+      if (!res.ok) {
+        setSaveStatus("error");
+        setSaveMessage("Could not reach the server. Your draft is safely auto-saved in this browser.");
+        return;
+      }
+      setSaveStatus("saved");
+      setSaveMessage("Saved to your Account (/account) ✓");
     } catch {
-      setSaveStatus("error");
-      setTimeout(() => setSaveStatus("idle"), 2800);
+      setSaveStatus("local");
+      setSaveMessage("Saved locally in this browser. Reconnect or sign in to sync.");
     }
   };
 
@@ -238,15 +349,19 @@ export function WebsiteBuilderClient() {
     }
   };
 
+  const setProject = (updater: BuilderProject | ((prev: BuilderProject) => BuilderProject)) => {
+    commitProject(updater);
+  };
+
   const setThemePatch = (patch: Partial<BuilderTheme>) => {
-    setProject((prev) => ({ ...prev, theme: { ...prev.theme, ...patch } }));
+    commitProject((prev) => ({ ...prev, theme: { ...prev.theme, ...patch } }));
   };
 
   const previewWidth =
     viewport === "mobile" ? 390 : viewport === "tablet" ? 768 : "100%";
 
   return (
-    <div style={{ display: "grid", gap: 20 }}>
+    <div style={{ display: "grid", gap: 16 }}>
       {/* Top Action Bar */}
       <div
         className="glass"
@@ -295,7 +410,7 @@ export function WebsiteBuilderClient() {
               fontSize: 12,
             }}
           >
-            <option value="">Load any template (57)...</option>
+            <option value="">Load any template ({TEMPLATES.length})...</option>
             {TEMPLATES.map((t) => (
               <option key={t.slug} value={t.slug}>
                 {t.title} — {t.category}
@@ -304,7 +419,27 @@ export function WebsiteBuilderClient() {
           </select>
         </div>
 
-        <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
+          <button
+            type="button"
+            onClick={handleUndo}
+            disabled={past.length === 0}
+            title="Undo (Ctrl+Z)"
+            className="btn-secondary btn-sm"
+            style={{ opacity: past.length === 0 ? 0.45 : 1, padding: "6px 10px" }}
+          >
+            ↶ Undo
+          </button>
+          <button
+            type="button"
+            onClick={handleRedo}
+            disabled={future.length === 0}
+            title="Redo (Ctrl+Y)"
+            className="btn-secondary btn-sm"
+            style={{ opacity: future.length === 0 ? 0.45 : 1, padding: "6px 10px" }}
+          >
+            ↷ Redo
+          </button>
           <button
             type="button"
             onClick={handleSave}
@@ -315,9 +450,11 @@ export function WebsiteBuilderClient() {
               ? "Saving..."
               : saveStatus === "saved"
                 ? "Saved ✓"
-                : saveStatus === "error"
-                  ? "Retry Save"
-                  : "Save Project"}
+                : saveStatus === "local"
+                  ? "Saved Locally"
+                  : saveStatus === "error"
+                    ? "Retry Save"
+                    : "Save Project"}
           </button>
           <button
             type="button"
@@ -348,6 +485,49 @@ export function WebsiteBuilderClient() {
           </button>
         </div>
       </div>
+
+      {saveMessage && (
+        <div
+          role="status"
+          style={{
+            padding: "10px 14px",
+            borderRadius: 12,
+            border: `1px solid ${saveStatus === "error" ? "rgba(255,123,138,0.4)" : "rgba(139,243,230,0.35)"}`,
+            background:
+              saveStatus === "error"
+                ? "rgba(255,123,138,0.08)"
+                : "rgba(139,243,230,0.07)",
+            color: saveStatus === "error" ? "#ff9aa6" : "var(--color-foam)",
+            fontSize: 13,
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+            gap: 12,
+            flexWrap: "wrap",
+          }}
+        >
+          <span>{saveMessage}</span>
+          <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
+            {saveStatus === "local" && (
+              <a href="/login" style={{ color: "var(--color-star)", textDecoration: "underline", fontWeight: 600 }}>
+                Sign in →
+              </a>
+            )}
+            {saveStatus === "saved" && (
+              <a href="/account" style={{ color: "var(--color-star)", textDecoration: "underline", fontWeight: 600 }}>
+                View in Account →
+              </a>
+            )}
+            <button
+              type="button"
+              onClick={() => setSaveMessage("")}
+              style={{ color: "var(--color-mist)", fontSize: 12 }}
+            >
+              Dismiss
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Main Split Workspace */}
       <div
