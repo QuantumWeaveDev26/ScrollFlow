@@ -6,8 +6,9 @@ import { useRouter } from "next/navigation";
 import { ALL_CATALOG_ITEMS } from "@/data/catalog";
 
 const QUICK_PAGES = [
-  { label: "All Templates Library", sub: "Browse & edit 47 templates", href: "/templates", badge: "PAGE" },
-  { label: "Walk-In Skill (6 MIT Sites)", sub: "Bakery Tour, Gym Flythrough, Ghost Gallery...", href: "/walk-in", badge: "NEW" },
+  { label: "All Templates Library", sub: "Browse & edit 57 templates", href: "/templates", badge: "PAGE" },
+  { label: "Cinematic Scroll (10 MIT Sites)", sub: "Emberbun, Ambrel, Coffee Spiral, Stride...", href: "/cinematic-scroll", badge: "NEW" },
+  { label: "Walk-In Skill (6 MIT Sites)", sub: "Bakery Tour, Gym Flythrough, Ghost Gallery...", href: "/walk-in", badge: "SKILL" },
   { label: "Interactive Components", sub: "Buttons, navbars, cards, inputs, loaders", href: "/components", badge: "PAGE" },
   { label: "GPU Shaders", sub: "Glass drops, ASCII torus, nebula smoke, particles", href: "/shaders", badge: "PAGE" },
   { label: "Modular Sections", sub: "Footers, CTAs, feature grids, studio contact", href: "/sections", badge: "PAGE" },
@@ -85,7 +86,11 @@ export function CommandSearch() {
           i.kind === "templates"
             ? `/templates/${i.slug}`
             : `/${i.kind}#${i.slug}`,
-        badge: i.isWalkIn ? "WALK-IN" : i.kind.toUpperCase(),
+        badge: i.isWalkIn
+          ? "WALK-IN"
+          : i.isCinematic
+            ? "CINEMATIC"
+            : i.kind.toUpperCase(),
       }));
     return [...pageHits, ...itemHits];
   }, [query]);

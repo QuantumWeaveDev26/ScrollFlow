@@ -463,7 +463,11 @@ export function ${cname}() {
                 fontWeight: 700,
               }}
             >
-              {verbatimPrompt ? "Full Walk-In Prompt (Verbatim)" : "AI Rebuild Prompt"}
+              {verbatimPrompt
+                ? item.isCinematic
+                  ? "Full Cinematic Prompt (Verbatim)"
+                  : "Full Walk-In Prompt (Verbatim)"
+                : "AI Rebuild Prompt"}
             </button>
             <button
               type="button"

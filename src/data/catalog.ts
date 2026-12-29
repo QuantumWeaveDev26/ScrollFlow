@@ -14,6 +14,7 @@ export interface CatalogItem {
   is3D?: boolean;
   isStarter?: boolean;
   isWalkIn?: boolean;
+  isCinematic?: boolean;
   githubUrl?: string;
   posterUrl?: string;
   videoUrl?: string;
@@ -191,6 +192,7 @@ function makeItem(
     is3D?: boolean;
     isStarter?: boolean;
     isWalkIn?: boolean;
+    isCinematic?: boolean;
     githubUrl?: string;
     poster?: string;
     video?: string;
@@ -216,7 +218,7 @@ function makeItem(
     ? raw.video.startsWith("/") || raw.video.startsWith("http")
       ? raw.video
       : `${R2_BASE}/${raw.video}`
-    : raw.kind === "templates" && !raw.isWalkIn
+    : raw.kind === "templates" && !raw.isWalkIn && !raw.isCinematic
       ? `${R2_BASE}/${slug}.mp4`
       : undefined;
 
@@ -234,6 +236,7 @@ function makeItem(
     is3D: raw.is3D,
     isStarter: raw.isStarter,
     isWalkIn: raw.isWalkIn,
+    isCinematic: raw.isCinematic,
     githubUrl: raw.githubUrl,
     posterUrl: resolvedPoster,
     videoUrl: resolvedVideo,
@@ -257,7 +260,7 @@ function makeItem(
 }
 
 // ============================================================
-// 40 Templates (All 29 Homepage Templates + All 11 Starter Templates)
+// 57 Templates (29 Homepage + 11 Starter + 6 Walk-In + 10 Cinematic Scroll + 1 extra)
 // ============================================================
 
 const RAW_TEMPLATES: Array<{
@@ -270,6 +273,7 @@ const RAW_TEMPLATES: Array<{
   is3D?: boolean;
   isStarter?: boolean;
   isWalkIn?: boolean;
+  isCinematic?: boolean;
   githubUrl?: string;
   tags?: string[];
 }> = [
@@ -711,6 +715,127 @@ const RAW_TEMPLATES: Array<{
     githubUrl: "https://github.com/Motionsites-AI/alpine-tower-ride",
     tags: ["walk-in", "elevator", "architecture", "real-estate", "open-source"],
   },
+  // 10 Open-Source Cinematic Scroll Templates (MIT — Motionsites-AI/cinematic-scroll)
+  {
+    title: "Emberbun",
+    slug: "burger-stack",
+    category: "Cinematic Scroll",
+    description:
+      "A burger floats apart into labelled layers, closes again and joins the whole menu — full MIT cinematic scroll prompt.",
+    poster: "/cinematic-scroll/burger-stack.webp",
+    is3D: true,
+    isCinematic: true,
+    githubUrl: "https://github.com/Motionsites-AI/cinematic-scroll",
+    tags: ["cinematic-scroll", "exploded-view", "food", "scroll-scrub", "open-source"],
+  },
+  {
+    title: "Ambrel",
+    slug: "energy-fibres",
+    category: "Cinematic Scroll",
+    description:
+      "Strands of light change shape scene after scene and end in a dashboard. All code, no film — full MIT cinematic scroll prompt.",
+    poster: "/cinematic-scroll/energy-fibres.webp",
+    is3D: true,
+    isCinematic: true,
+    githubUrl: "https://github.com/Motionsites-AI/cinematic-scroll",
+    tags: ["cinematic-scroll", "pure-code", "saas", "dashboard", "open-source"],
+  },
+  {
+    title: "Coffee Spiral",
+    slug: "coffee-spiral-scroll",
+    category: "Cinematic Scroll",
+    description:
+      "The camera dives into a spinning espresso and comes out at the coffee bags — full MIT cinematic scroll prompt.",
+    poster: "/cinematic-scroll/coffee-spiral-scroll.webp",
+    is3D: true,
+    isCinematic: true,
+    githubUrl: "https://github.com/Motionsites-AI/cinematic-scroll",
+    tags: ["cinematic-scroll", "macro", "ecommerce", "coffee", "open-source"],
+  },
+  {
+    title: "Stone Mill Matcha",
+    slug: "stone-mill-matcha",
+    category: "Cinematic Scroll",
+    description:
+      "A stone mill grinds the tea, it pours down the page, and you land in the shop — full MIT cinematic scroll prompt.",
+    poster: "/cinematic-scroll/stone-mill-matcha.webp",
+    is3D: true,
+    isCinematic: true,
+    githubUrl: "https://github.com/Motionsites-AI/cinematic-scroll",
+    tags: ["cinematic-scroll", "artisanal", "tea", "storefront", "open-source"],
+  },
+  {
+    title: "Knitwear",
+    slug: "knitwear",
+    category: "Cinematic Scroll",
+    description:
+      "A ball of red yarn rolls across a world of wool that turns out to be a jumper — full MIT cinematic scroll prompt.",
+    poster: "/cinematic-scroll/knitwear.webp",
+    is3D: true,
+    isCinematic: true,
+    githubUrl: "https://github.com/Motionsites-AI/cinematic-scroll",
+    tags: ["cinematic-scroll", "fashion", "apparel", "texture", "open-source"],
+  },
+  {
+    title: "Stride",
+    slug: "protein-bars",
+    category: "Cinematic Scroll",
+    description:
+      "One 3D bar turns, travels down the page and lands in the shop — full MIT cinematic scroll prompt.",
+    poster: "/cinematic-scroll/protein-bars.webp",
+    is3D: true,
+    isCinematic: true,
+    githubUrl: "https://github.com/Motionsites-AI/cinematic-scroll",
+    tags: ["cinematic-scroll", "3d-product", "cpg", "ecommerce", "open-source"],
+  },
+  {
+    title: "Haulpoint",
+    slug: "freight-services-hero",
+    category: "Cinematic Scroll",
+    description:
+      "A container is lifted onto a truck, then the services slide past — full MIT cinematic scroll prompt.",
+    poster: "/cinematic-scroll/freight-services-hero.webp",
+    is3D: true,
+    isCinematic: true,
+    githubUrl: "https://github.com/Motionsites-AI/cinematic-scroll",
+    tags: ["cinematic-scroll", "logistics", "b2b", "hero", "open-source"],
+  },
+  {
+    title: "Novu",
+    slug: "fox-couture",
+    category: "Cinematic Scroll",
+    description:
+      "A fox in a varsity jacket walks like a model while the camera moves around it — full MIT cinematic scroll prompt.",
+    poster: "/cinematic-scroll/fox-couture.webp",
+    is3D: true,
+    isCinematic: true,
+    githubUrl: "https://github.com/Motionsites-AI/cinematic-scroll",
+    tags: ["cinematic-scroll", "streetwear", "orbital", "campaign", "open-source"],
+  },
+  {
+    title: "Mossline",
+    slug: "moss-island",
+    category: "Cinematic Scroll",
+    description:
+      "Fly over a floating moss island and land where the information is — full MIT cinematic scroll prompt.",
+    poster: "/cinematic-scroll/moss-island.webp",
+    is3D: true,
+    isCinematic: true,
+    githubUrl: "https://github.com/Motionsites-AI/cinematic-scroll",
+    tags: ["cinematic-scroll", "aerial", "nature", "travel", "open-source"],
+  },
+  {
+    title: "Renaissance Film",
+    slug: "renaissance-film",
+    category: "Cinematic Scroll",
+    description:
+      "One long pull back: every picture turns out to be inside a bigger one — full MIT cinematic scroll prompt.",
+    poster: "/cinematic-scroll/renaissance-film.webp",
+    is3D: true,
+    isCinematic: true,
+    githubUrl: "https://github.com/Motionsites-AI/cinematic-scroll",
+    tags: ["cinematic-scroll", "gallery", "pull-back", "film", "open-source"],
+  },
 ];
 
 export const TEMPLATES: CatalogItem[] = RAW_TEMPLATES.map((t, i) =>
@@ -1007,7 +1132,7 @@ export function getItemById(id: string): CatalogItem | undefined {
 }
 
 export const CATEGORY_FILTERS: Record<CatalogKind, string[]> = {
-  templates: ["All", "Walk-In", "Landing Page", "Hero Section", "Portfolio", "Ecommerce", "3D Website", "Background"],
+  templates: ["All", "Cinematic Scroll", "Walk-In", "Landing Page", "Hero Section", "Portfolio", "Ecommerce", "3D Website", "Background"],
   components: ["All", "Button", "Navigation", "Card", "Input", "Loader", "3D", "Text", "Background"],
   shaders: ["All", "Glass", "Solid", "Smoke", "ASCII", "Paper", "Light", "Pixel", "Particles"],
   sections: ["All", "Features", "Contact", "CTA", "Footer"],
@@ -1016,6 +1141,7 @@ export const CATEGORY_FILTERS: Record<CatalogKind, string[]> = {
 
 export const LIBRARY_COUNTS = {
   templates: TEMPLATES.length,
+  cinematicScroll: TEMPLATES.filter((t) => t.isCinematic).length,
   walkIn: TEMPLATES.filter((t) => t.isWalkIn).length,
   components: COMPONENTS.length,
   shaders: SHADERS.length,

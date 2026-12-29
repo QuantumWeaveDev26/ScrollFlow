@@ -188,6 +188,7 @@ export function Footer() {
             <ul className="footer-links">
               <li><Link href="/templates">All Templates</Link></li>
               <li><Link href="/walk-in">Walk-In Skill</Link></li>
+              <li><Link href="/cinematic-scroll">Cinematic Scroll</Link></li>
               <li><Link href="/free">Starter Templates</Link></li>
               <li><Link href="/components">Components</Link></li>
               <li><Link href="/shaders">Shaders</Link></li>

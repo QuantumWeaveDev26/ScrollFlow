@@ -55,8 +55,8 @@ export const WORKFLOW_STEPS = [
 ];
 
 export const WORKFLOW_STATS = [
-  { value: "172", label: "Ready-to-edit items" },
-  { value: "6", label: "MIT Walk-In sites" },
+  { value: "182", label: "Ready-to-edit items" },
+  { value: "16", label: "MIT skill sites" },
   { value: "26,000+", label: "Builders shipping" },
   { value: "100%", label: "Personal & client use" },
 ];

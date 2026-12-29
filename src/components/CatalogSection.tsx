@@ -254,7 +254,13 @@ export function CatalogSection({
                       <div className="st-card-category">{item.category}</div>
                     </div>
                     <span className={item.is3D ? "badge-3d" : "badge-open"}>
-                      {item.isWalkIn ? "Walk-In" : item.is3D ? "3D" : "Open"}
+                      {item.isWalkIn
+                        ? "Walk-In"
+                        : item.isCinematic
+                          ? "Cinematic"
+                          : item.is3D
+                            ? "3D"
+                            : "Open"}
                     </span>
                   </div>
                 </>

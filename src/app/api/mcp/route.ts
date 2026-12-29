@@ -6,23 +6,24 @@ import {
   type CatalogKind,
 } from "@/data/catalog";
 import { readWalkInDocs, readWalkInPrompt } from "@/data/walkIn";
+import { readCinematicDocs, readCinematicPrompt } from "@/data/cinematicScroll";
 
 const SERVER_INFO = {
   name: "scrollflow-mcp",
-  version: "1.1.0",
+  version: "1.2.0",
 };
 
 const MCP_TOOLS = [
   {
     name: "search_library",
     description:
-      "Search ScrollFlow templates (including Walk-In Skill sites), interactive components, GPU shaders, page sections, and UI app screens.",
+      "Search ScrollFlow templates (including Walk-In Skill & Cinematic Scroll sites), interactive components, GPU shaders, page sections, and UI app screens.",
     inputSchema: {
       type: "object",
       properties: {
         query: {
           type: "string",
-          description: "Search keywords (e.g. 'walk-in', '3D hero', 'glass', 'footer', 'dashboard')",
+          description: "Search keywords (e.g. 'cinematic-scroll', 'walk-in', '3D hero', 'glass', 'footer', 'dashboard')",
         },
         kind: {
           type: "string",
@@ -39,14 +40,14 @@ const MCP_TOOLS = [
   {
     name: "get_prompt",
     description:
-      "Fetch the full AI rebuild prompt (including verbatim 15KB-37KB Walk-In Skill prompts) and starter React/Next.js source code for any ScrollFlow item.",
+      "Fetch the full AI rebuild prompt (including verbatim 7KB-37KB Walk-In & Cinematic Scroll prompts) and starter React/Next.js source code for any ScrollFlow item.",
     inputSchema: {
       type: "object",
       required: ["slug"],
       properties: {
         slug: {
           type: "string",
-          description: "Item slug (e.g. 'bakery-tour', 'barbershop-walk-in', 'rotunda', 'etale', 'lens-drops')",
+          description: "Item slug (e.g. 'burger-stack', 'protein-bars', 'bakery-tour', 'rotunda', 'lens-drops')",
         },
       },
     },
@@ -62,6 +63,21 @@ const MCP_TOOLS = [
           type: "string",
           enum: ["skill", "scrub", "media"],
           description: "Which Walk-In reference document to retrieve (default: skill)",
+        },
+      },
+    },
+  },
+  {
+    name: "get_cinematic_scroll_skill",
+    description:
+      "Return the bundled Motionsites-AI Cinematic Scroll instructions and engine (SKILL.md, craft.md, media.md, scrub.js).",
+    inputSchema: {
+      type: "object",
+      properties: {
+        doc: {
+          type: "string",
+          enum: ["skill", "craft", "media", "scrub"],
+          description: "Which Cinematic Scroll document or script to retrieve (default: skill)",
         },
       },
     },
@@ -170,6 +186,26 @@ export async function POST(req: Request) {
         });
       }
 
+      if (toolName === "get_cinematic_scroll_skill") {
+        const docs = readCinematicDocs();
+        const which = String(args.doc ?? "skill");
+        const text =
+          which === "craft"
+            ? docs.craftMd
+            : which === "media"
+              ? docs.mediaMd
+              : which === "scrub"
+                ? docs.scrubJs
+                : docs.skillMd;
+        return jsonResponse({
+          jsonrpc: "2.0",
+          id,
+          result: {
+            content: [{ type: "text", text }],
+          },
+        });
+      }
+
       if (toolName === "search_library") {
         const q = String(args.query ?? "").trim().toLowerCase();
         const kind = args.kind as CatalogKind | undefined;
@@ -231,7 +267,9 @@ export async function POST(req: Request) {
 
         const fullPrompt = found.isWalkIn
           ? readWalkInPrompt(found.slug) || found.prompt
-          : found.prompt;
+          : found.isCinematic
+            ? readCinematicPrompt(found.slug) || found.prompt
+            : found.prompt;
 
         return jsonResponse({
           jsonrpc: "2.0",

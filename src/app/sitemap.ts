@@ -7,6 +7,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   const staticRoutes = [
     "",
     "/templates",
+    "/cinematic-scroll",
     "/walk-in",
     "/free",
     "/components",
@@ -27,7 +28,12 @@ export default function sitemap(): MetadataRoute.Sitemap {
     url: `${SITE_URL}${route}`,
     lastModified: new Date("2026-12-22"),
     changeFrequency: route === "" || route === "/templates" ? "weekly" : "monthly",
-    priority: route === "" ? 1.0 : route === "/templates" || route === "/walk-in" ? 0.9 : 0.7,
+    priority:
+      route === ""
+        ? 1.0
+        : route === "/templates" || route === "/walk-in" || route === "/cinematic-scroll"
+          ? 0.9
+          : 0.7,
   }));
 
   const templateEntries: MetadataRoute.Sitemap = TEMPLATES.map((t) => ({
