@@ -1,0 +1,8 @@
+node_modules
+.next
+.git
+.gitignore
+data
+*.log
+.env*.local
+README.md
