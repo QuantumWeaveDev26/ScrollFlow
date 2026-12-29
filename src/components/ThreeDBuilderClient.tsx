@@ -53,7 +53,7 @@ export function ThreeDBuilderClient({ sites, docs }: ThreeDBuilderClientProps) {
       {/* 8-Card 3D Builder Grid */}
       <div className="catalog-grid" style={{ marginTop: 32 }}>
         {sites.map((site) => (
-          <div key={site.slug} className="st-card">
+          <div key={site.slug} className="st-card" style={{ display: "flex", flexDirection: "column" }}>
             <Link
               href={`/templates/${site.slug}`}
               prefetch={false}
@@ -73,7 +73,7 @@ export function ThreeDBuilderClient({ sites, docs }: ThreeDBuilderClientProps) {
               </div>
               <span className="st-card-preview-pill">Edit Template →</span>
             </Link>
-            <div className="st-card-body" style={{ flexDirection: "column", alignItems: "stretch", gap: 10 }}>
+            <div className="st-card-body" style={{ flexDirection: "column", alignItems: "stretch", gap: 10, flex: 1 }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 8 }}>
                 <div>
                   <h3 className="st-card-title">{site.title}</h3>
@@ -84,7 +84,7 @@ export function ThreeDBuilderClient({ sites, docs }: ThreeDBuilderClientProps) {
               <p style={{ fontSize: 13, color: "var(--color-mist)", lineHeight: 1.55 }}>
                 {site.description}
               </p>
-              <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 2 }}>
+              <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: "auto", paddingTop: 6 }}>
                 <Link
                   href={`/templates/${site.slug}`}
                   prefetch={false}

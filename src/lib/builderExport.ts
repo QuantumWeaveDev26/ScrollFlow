@@ -388,10 +388,17 @@ export function generateBuilderHtml(project: BuilderProject): string {
   const btnText = theme.isLight ? "#ffffff" : "#06080b";
   const siteName = escapeHtml(project.siteName || "My Website");
 
+  const NAV_LABELS: Record<string, string> = {
+    features: "Features",
+    stats: "Stats",
+    about: "About",
+    faq: "FAQ",
+    cta: "CTA",
+  };
   const navLinks = project.sections
     .filter((s) => s.type !== "hero" && s.type !== "footer")
     .slice(0, 4)
-    .map((s) => `<a href="#${s.type}">${escapeHtml(s.type.charAt(0).toUpperCase() + s.type.slice(1))}</a>`)
+    .map((s) => `<a href="#${s.type}">${escapeHtml(NAV_LABELS[s.type] ?? (s.type.charAt(0).toUpperCase() + s.type.slice(1)))}</a>`)
     .join("");
 
   const renderSection = (s: BuilderSection): string => {
@@ -565,7 +572,7 @@ export function generateBuilderHtml(project: BuilderProject): string {
     }
     .hero { position: relative; min-height: 78vh; display: grid; place-items: center; padding: 84px 0; text-align: center; overflow: hidden; }
     .hero-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: ${theme.isLight ? "0.14" : "0.28"}; }
-    .hero-glow { position: absolute; inset: 0; background: radial-gradient(60% 55% at 50% 18%, ${theme.accentSecondary}36, transparent 72%); pointer-events: none; }
+    .hero-glow { position: absolute; inset: 0; background: ${theme.isLight ? "linear-gradient(180deg, rgba(248,250,252,0.55) 0%, rgba(248,250,252,0.72) 100%), " : "linear-gradient(180deg, rgba(7,8,10,0.48) 0%, rgba(7,8,10,0.72) 100%), "}radial-gradient(60% 55% at 50% 18%, ${theme.accentSecondary}36, transparent 72%); pointer-events: none; }
     .hero-fade { position: absolute; inset-inline: 0; bottom: 0; height: 140px; background: linear-gradient(to bottom, transparent, ${theme.bgColor}); pointer-events: none; }
     .hero-inner { position: relative; z-index: 2; max-width: 820px; }
     .eyebrow {

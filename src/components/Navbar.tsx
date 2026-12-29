@@ -133,12 +133,12 @@ export function Navbar() {
             </button>
           )}
           <Link
-            href="/templates"
+            href="/builder"
             className="btn-primary btn-sm"
             style={{ marginTop: 8 }}
             onClick={() => setMobileOpen(false)}
           >
-            Browse Library →
+            + Create Website →
           </Link>
         </div>
       )}

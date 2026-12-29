@@ -1,5 +1,6 @@
 import { SiteShell } from "@/components/SiteShell";
 import { WebsiteBuilderClient } from "@/components/WebsiteBuilderClient";
+import { TEMPLATES } from "@/data/catalog";
 
 export const metadata = {
   title: "Website Builder — ScrollFlow",
@@ -18,7 +19,7 @@ export default function BuilderPage() {
               Create a new website <span className="text-tide">right here.</span>
             </h1>
             <p className="st-lead" style={{ marginTop: 12 }}>
-              Start from a preset, blank canvas, or any of the 57 ScrollFlow
+              Start from a preset, blank canvas, or any of the {TEMPLATES.length} ScrollFlow
               templates. Add sections, edit copy and colors live, save your
               project, and download a launch-ready <code>index.html</code> or{" "}
               <code>.tsx</code> file.

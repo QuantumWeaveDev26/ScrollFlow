@@ -140,7 +140,10 @@ export function CommandSearch() {
           <circle cx="11" cy="11" r="7" />
           <path d="M21 21l-4.35-4.35" strokeLinecap="round" />
         </svg>
-        <span className="font-mono" style={{ fontSize: 10.5, color: "var(--color-dim)" }}>
+        <span
+          className="font-mono desktop-only-action"
+          style={{ fontSize: 10.5, color: "var(--color-mist)" }}
+        >
           ⌘K
         </span>
       </button>

@@ -117,9 +117,6 @@ export default function HomePage() {
         showStudioCard
         crossLinks={[
           { label: "Skills Hub →", href: "/skills" },
-          { label: "3D Builder →", href: "/3d-builder" },
-          { label: "Cinematic Scroll →", href: "/cinematic-scroll" },
-          { label: "Walk-In Skill →", href: "/walk-in" },
           { label: "Components →", href: "/components" },
           { label: "Shaders →", href: "/shaders" },
         ]}

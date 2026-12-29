@@ -6,7 +6,7 @@ import { WALK_IN_SITES, readWalkInPrompt, readWalkInDocs } from "@/data/walkIn";
 export const metadata: Metadata = {
   title: "Walk-In Skill — ScrollFlow",
   description:
-    "Make your AI agent build websites people walk into. Six MIT open-source walk-in sites with full build prompts, animated previews, and live template editing.",
+    "Make your AI agent build websites people walk into. Seven MIT open-source walk-in sites with full build prompts, animated previews, and live template editing.",
 };
 
 export default function WalkInPage() {
@@ -38,7 +38,7 @@ export default function WalkInPage() {
           </h1>
           <p className="st-lead" style={{ maxWidth: 640, margin: "0 auto" }}>
             Your customers stop scrolling past photos and start walking into your
-            place: down the aisle, through the doors, up the tower. Six complete
+            place: down the aisle, through the doors, up the tower. {sites.length} complete
             open-source sites with verbatim prompts, animated reels, and live
             template editing.
           </p>

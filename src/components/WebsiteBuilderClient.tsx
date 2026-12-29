@@ -1,7 +1,9 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import { TEMPLATES } from "@/data/catalog";
+import { useAuth } from "./AuthProvider";
 import {
   STARTER_PROJECTS,
   THEME_PRESETS,
@@ -60,6 +62,7 @@ function downloadFile(filename: string, content: string, mime: string) {
 const AUTOSAVE_KEY = "scrollflow-builder-autosave-v1";
 
 export function WebsiteBuilderClient() {
+  const { user } = useAuth();
   const [project, setProjectRaw] = useState<BuilderProject>(STARTER_PROJECTS[0].project);
   const [past, setPast] = useState<BuilderProject[]>([]);
   const [future, setFuture] = useState<BuilderProject[]>([]);
@@ -295,6 +298,12 @@ export function WebsiteBuilderClient() {
       // ignore localStorage errors
     }
 
+    if (!user) {
+      setSaveStatus("local");
+      setSaveMessage("Saved locally in this browser. Sign in to sync to your Account (/account).");
+      return;
+    }
+
     try {
       const hero = project.sections.find((s) => s.type === "hero");
       const res = await fetch("/api/custom-templates", {
@@ -509,14 +518,14 @@ export function WebsiteBuilderClient() {
           <span>{saveMessage}</span>
           <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
             {saveStatus === "local" && (
-              <a href="/login" style={{ color: "var(--color-star)", textDecoration: "underline", fontWeight: 600 }}>
+              <Link href="/login" style={{ color: "var(--color-star)", textDecoration: "underline", fontWeight: 600 }}>
                 Sign in →
-              </a>
+              </Link>
             )}
             {saveStatus === "saved" && (
-              <a href="/account" style={{ color: "var(--color-star)", textDecoration: "underline", fontWeight: 600 }}>
+              <Link href="/account" style={{ color: "var(--color-star)", textDecoration: "underline", fontWeight: 600 }}>
                 View in Account →
-              </a>
+              </Link>
             )}
             <button
               type="button"
@@ -577,7 +586,16 @@ export function WebsiteBuilderClient() {
             ))}
           </div>
 
-          <div style={{ padding: 16, display: "grid", gap: 16, maxHeight: 720, overflowY: "auto" }}>
+          <div
+            style={{
+              padding: "16px 20px 16px 16px",
+              display: "grid",
+              gap: 16,
+              maxHeight: 720,
+              overflowY: "auto",
+              scrollbarGutter: "stable",
+            }}
+          >
             {leftTab === "sections" && (
               <>
                 {/* Section Order List */}
@@ -937,40 +955,46 @@ export function WebsiteBuilderClient() {
                 <div>
                   <span style={labelStyle}>Quick Theme Presets</span>
                   <div style={{ display: "grid", gap: 8 }}>
-                    {THEME_PRESETS.map((p) => (
-                      <button
-                        key={p.name}
-                        type="button"
-                        onClick={() => setThemePatch(p.theme)}
-                        style={{
-                          display: "flex",
-                          alignItems: "center",
-                          justifyContent: "space-between",
-                          padding: "10px 12px",
-                          borderRadius: 10,
-                          border: "1px solid var(--color-line)",
-                          background: "rgba(255,255,255,0.025)",
-                          color: "var(--color-star)",
-                          fontSize: 13,
-                        }}
-                      >
-                        <span>{p.name}</span>
-                        <span style={{ display: "flex", gap: 4 }}>
-                          {[p.theme.bgColor, p.theme.accentColor, p.theme.accentSecondary].map((c, idx) => (
-                            <span
-                              key={idx}
-                              style={{
-                                width: 14,
-                                height: 14,
-                                borderRadius: 999,
-                                background: c,
-                                border: "1px solid rgba(255,255,255,0.2)",
-                              }}
-                            />
-                          ))}
-                        </span>
-                      </button>
-                    ))}
+                    {THEME_PRESETS.map((p) => {
+                      const isActive =
+                        project.theme.bgColor.toLowerCase() === p.theme.bgColor.toLowerCase() &&
+                        project.theme.accentColor.toLowerCase() === p.theme.accentColor.toLowerCase();
+                      return (
+                        <button
+                          key={p.name}
+                          type="button"
+                          onClick={() => setThemePatch(p.theme)}
+                          style={{
+                            display: "flex",
+                            alignItems: "center",
+                            justifyContent: "space-between",
+                            padding: "10px 12px",
+                            borderRadius: 10,
+                            border: `1px solid ${isActive ? "var(--color-foam)" : "var(--color-line)"}`,
+                            background: isActive ? "rgba(139,243,230,0.1)" : "rgba(255,255,255,0.025)",
+                            color: isActive ? "var(--color-foam)" : "var(--color-star)",
+                            fontSize: 13,
+                            fontWeight: isActive ? 600 : 400,
+                          }}
+                        >
+                          <span>{isActive ? `${p.name} ✓` : p.name}</span>
+                          <span style={{ display: "flex", gap: 4 }}>
+                            {[p.theme.bgColor, p.theme.accentColor, p.theme.accentSecondary].map((c, idx) => (
+                              <span
+                                key={idx}
+                                style={{
+                                  width: 14,
+                                  height: 14,
+                                  borderRadius: 999,
+                                  background: c,
+                                  border: "1px solid rgba(255,255,255,0.2)",
+                                }}
+                              />
+                            ))}
+                          </span>
+                        </button>
+                      );
+                    })}
                   </div>
                 </div>
 

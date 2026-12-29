@@ -58,7 +58,7 @@ export function WalkInSkillClient({ sites, docs }: WalkInSkillClientProps) {
         <div className="st-container">
           <div className="section-header-split">
             <div>
-              <div className="st-eyebrow">6 MIT Open-Source Walk-In Sites</div>
+              <div className="st-eyebrow">{sites.length} MIT Open-Source Walk-In Sites</div>
               <h2 className="st-section-title" style={{ marginTop: 10 }}>
                 Take a walk-in site &amp; edit it live
               </h2>
