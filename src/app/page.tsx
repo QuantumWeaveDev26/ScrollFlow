@@ -113,7 +113,6 @@ export default function HomePage() {
         title="The library, at a glance"
         kind="templates"
         items={TEMPLATES}
-        maxItems={29}
         showSort
         showStudioCard
         crossLinks={[
@@ -149,7 +148,6 @@ export default function HomePage() {
         description="Not every build needs a whole page. A button that reacts properly, a globe that spins under the cursor — one prompt, one piece, dropped into what you are already building."
         kind="components"
         items={COMPONENTS}
-        maxItems={30}
         categories={["All", "Button", "Navigation", "Card", "Input", "Loader"]}
         footerCtaLabel={`Browse all ${LIBRARY_COUNTS.components} components →`}
         footerCtaHref="/components"
@@ -163,7 +161,6 @@ export default function HomePage() {
         description="Animated backgrounds that run on the GPU — gradients, aurora, liquid metal, fire. Take the MP4, the still, or the component and drop it behind your hero."
         kind="shaders"
         items={SHADERS}
-        maxItems={30}
         footerCtaLabel={`Browse all ${LIBRARY_COUNTS.shaders} shaders →`}
         footerCtaHref="/shaders"
       />
@@ -176,7 +173,6 @@ export default function HomePage() {
         description="Modular closing bands, editorial CTAs, feature grids, and studio footers — engineered to snap cleanly into any landing page without breaking visual rhythm."
         kind="sections"
         items={SECTIONS}
-        maxItems={30}
         categories={["All", "CTA", "Footer"]}
         footerCtaLabel={`Browse all ${LIBRARY_COUNTS.sections} sections →`}
         footerCtaHref="/sections"
@@ -190,7 +186,6 @@ export default function HomePage() {
         description="Full application consoles, treasury wallets, health dashboards, and commerce hubs — built with the same typographic craft as your marketing site."
         kind="ui"
         items={UI_SCREENS}
-        maxItems={30}
         categories={[
           "All",
           "Dashboard",

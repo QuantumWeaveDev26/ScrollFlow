@@ -98,7 +98,9 @@ export function CatalogSection({
     } else {
       sorted.sort((a, b) => a.featuredRank - b.featuredRank);
     }
-    return maxItems ? sorted.slice(0, maxItems) : sorted;
+    return maxItems && activeCategory === "All" && !query.trim()
+      ? sorted.slice(0, maxItems)
+      : sorted;
   }, [items, activeCategory, query, sortMode, maxItems]);
 
   const openModal = (item: CatalogItem) => {
