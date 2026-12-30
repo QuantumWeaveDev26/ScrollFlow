@@ -20,11 +20,21 @@ form?.addEventListener("submit", async (event) => {
   }
   button.disabled = true;
   try {
+    const values = Object.fromEntries(new FormData(form));
+    if (form.dataset.request) {
+      values.details = [
+        document.querySelector("h1").textContent,
+        ...Array.from(
+          form.querySelectorAll("input[name^=field]"),
+          (input) => input.closest("label").textContent + ": " + input.value,
+        ),
+      ].join("\n");
+    }
     const response = await fetch(form.action, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        ...Object.fromEntries(new FormData(form)),
+        ...values,
         cart: cart(),
       }),
     });
@@ -38,7 +48,9 @@ form?.addEventListener("submit", async (event) => {
       ? "Order saved. Payment unavailable. Reference " + receipt.id
       : (inputs.length
           ? "Order received. No payment taken. "
-          : "Message received. ") + receipt.id.slice(0, 8);
+          : form.dataset.request
+            ? "Request received. "
+            : "Message received. ") + receipt.id.slice(0, 8);
     form.reset();
     if (inputs.length) recalc();
   } catch {

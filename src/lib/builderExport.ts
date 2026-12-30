@@ -58,6 +58,8 @@ export interface BuilderProject {
   layout?: "orbit" | "editorial" | "center" | "grid";
   products?: {name:string;price:number}[];
   hiddenPages?: string[];
+  art?:string;
+  requestForm?:{title:string;fields:string[]};
   siteName: string;
   tagline: string;
   navCtaLabel: string;

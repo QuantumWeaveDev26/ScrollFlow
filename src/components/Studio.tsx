@@ -256,7 +256,8 @@ export function Studio({
         </button>
         <small>
           For a shop, add a separate line like “Products: Bread ₹120, Cake
-          ₹500”. Orders are unpaid.
+          ₹500”. Orders are unpaid. Add a custom page with “Form: Request a
+          quote | Name, Service, Budget”.
         </small>
       </div>
       {published && (

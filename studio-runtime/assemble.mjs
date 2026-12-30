@@ -62,9 +62,11 @@ const seed = createHash("sha256")
   .readUInt32BE();
 const shape = mesh(
   seed,
-  /bakery|sourdough|bread|boulangerie/i.test(
-    project.siteName + " " + project.tagline,
-  ),
+  project.art === "loaf" ||
+    /bakery|sourdough|bread|boulangerie/i.test(
+      project.siteName + " " + project.tagline,
+    ),
+  project.art,
 );
 writeFileSync(
   dir + "/model.obj",

@@ -59,7 +59,7 @@ try {
     );
     assert(result.names.includes("shop"));
     result = await run(
-      "Hide about page; use grid layout; Products: Cake ₹550",
+      "Hide about page; use grid layout; Products: Cake ₹550; Form: Event request | Name, Date",
       "Apply changes",
     );
     assert(!result.names.includes("about"));
@@ -79,6 +79,12 @@ try {
   await live.getByLabel("Message").fill("ScrollFlow QA");
   await live.getByText("Send message").click();
   await live.getByText(/Message received/).waitFor();
+  await live.goto(result.url + "/request.html");
+  await live.getByLabel("Email").fill("request@example.com");
+  await live.getByLabel("Name").fill("Test");
+  await live.getByLabel("Date").fill("2027-04-12");
+  await live.getByText("Submit request").click();
+  await live.getByText(/Request received/).waitFor();
   await live.close();
   const zip = await fetch(base + "/api/publish?id=" + result.id);
   assert(zip.ok);

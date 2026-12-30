@@ -1,18 +1,20 @@
 import { studioAllowed, takeSlot } from "@/lib/studioAccess";
 const fields =
-  "name, layout (orbit for animated tech, editorial for elegant, grid for stores, center for minimal), label (short eyebrow), headline, intro, button, services (section title), service1, detail1, service2, detail2, service3, detail3, aboutTitle, story, question1, answer1, question2, answer2, closing, palette (integer: 0 dark mint, 1 amber, 2 green, 3 violet, 4 white), accent (optional hex color)";
+  "name, layout (orbit for animated tech, editorial for elegant, grid for stores, center for minimal), label (use the business category), headline, intro, button, services (section title), service1, detail1, service2, detail2, service3, detail3, aboutTitle, story, question1, answer1, question2, answer2, closing, art (choose loaf for bakeries, flower for organic brands, wave for creative businesses or orbit for technology), palette (integer: 0 dark mint, 1 amber, 2 green, 3 violet, 4 white), accent (optional hex color)";
 const keys =
-  "name layout label headline intro button services service1 detail1 service2 detail2 service3 detail3 aboutTitle story question1 answer1 question2 answer2 closing palette accent".split(
+  "name layout label headline intro button services service1 detail1 service2 detail2 service3 detail3 aboutTitle story question1 answer1 question2 answer2 closing art palette accent".split(
     " ",
   );
 const properties = Object.fromEntries(
   keys.map((key) => [
     key,
-    key === "palette"
-      ? { type: "integer", enum: [0, 1, 2, 3, 4] }
-      : key === "layout"
-        ? { type: "string", enum: ["orbit", "grid", "center", "editorial"] }
-        : { type: "string" },
+    key === "art"
+      ? { type: "string", enum: ["loaf", "flower", "wave", "orbit"] }
+      : key === "palette"
+        ? { type: "integer", enum: [0, 1, 2, 3, 4] }
+        : key === "layout"
+          ? { type: "string", enum: ["orbit", "grid", "center", "editorial"] }
+          : { type: "string" },
   ]),
 );
 export async function POST(req: Request) {
@@ -43,7 +45,7 @@ export async function POST(req: Request) {
       .trim()
       .split(/[;\n]+/)
       .every((line: string) =>
-        /^(?:(?:products|prices|menu|shop)\s*:.*|(?:remove|hide|delete|show|restore|add) (?:the )?(about|faq|shop|services)(?: page)?\.?|(?:use )?(?:grid|orbit|editorial|center) layout)$/i.test(
+        /^(?:(?:products|prices|menu|shop|form)\s*:.*|(?:remove|hide|delete|show|restore|add) (?:the )?(about|faq|shop|services)(?: page)?\.?|(?:use )?(?:grid|orbit|editorial|center) layout)$/i.test(
           line.trim(),
         ),
       )
@@ -63,7 +65,7 @@ export async function POST(req: Request) {
   const system =
     "You design compelling multi-page websites. Return only one flat JSON object. Allowed fields: " +
     fields +
-    ". All values are strings except palette. No HTML. Use concrete, concise copy in the requested language. Never invent reviews, metrics, prices, dates, delivery timelines, guarantees, availability or contact details. Answer FAQs using only supplied facts. " +
+    ". All values are strings except palette. No HTML. Use concrete, concise copy in the requested language. Never output field instructions or placeholders. No claims about origin, customer counts, dates, event schedules or history unless supplied. Never invent reviews, metrics, prices, dates, delivery timelines, guarantees, availability or contact details. Answer FAQs using only supplied facts. " +
     (edit
       ? "Return ONLY changed fields. Preserve everything else. For service or FAQ edits return the complete group."
       : "Write ALL required fields. Keep headline under 9 words, story under 50 words and other values under 22 words. Use distinct, specific service names.");

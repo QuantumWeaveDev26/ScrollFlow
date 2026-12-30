@@ -12,6 +12,7 @@ export function briefContext(p: BuilderProject) {
   const flat: Record<string, string | undefined> = {
     name: p.siteName,
     layout: p.layout,
+    art: p.art,
     accent: p.theme.accentColor,
     label: hero?.eyebrow,
     headline: hero?.heading,
@@ -41,7 +42,19 @@ export function applyPlan(
 ): BuilderProject {
   const read = (key: string, max = 240) => {
     const value = plan[key];
-    return typeof value === "string" ? value.trim().slice(0, max) : "";
+    if (typeof value !== "string") return "";
+    const text = value.trim();
+    if (
+      /^(?:short eyebrow|label|business category|section title|your brand|heading|headline|placeholder|lorem ipsum|eyebrow)$/i.test(
+        text,
+      )
+    )
+      return "";
+    if (key === "closing" && text.includes("@")) return "Get in touch";
+    if (text.length <= max) return text;
+    const clipped = text.slice(0, max - 1);
+    const sentence = clipped.match(/^.*[.!?](?=\s|$)/)?.[0];
+    return sentence || clipped.replace(/\s+\S*$/, "") + "…";
   };
   const name = read("name", 64) || (fresh ? "" : p.siteName);
   if (
@@ -220,6 +233,54 @@ export function applyPlan(
     hidden.delete("shop");
   }
   if (products.length > 24) throw Error("Choose up to 24 products.");
+  if (products.length) {
+    const priceSummary = products
+      .map((item) => item.name + " ₹" + item.price)
+      .join(" · ");
+    for (const section of sections) {
+      for (const item of section.items || []) {
+        const product = products.find((a) =>
+          item.title.toLowerCase().includes(a.name.toLowerCase()),
+        );
+        if (product && /(?:₹|INR|Rs\.?)\s*\d/i.test(item.body))
+          item.body = item.body.replace(
+            /(?:₹|INR|Rs\.?)\s*[\d,]+(?:\.\d+)?/gi,
+            "₹" + product.price,
+          );
+      }
+      for (const faq of section.faqs || [])
+        if (
+          /how much|price|cost|pricing/i.test(faq.question) ||
+          /₹/.test(faq.answer)
+        )
+          faq.answer = priceSummary;
+    }
+  }
+  const custom = prompt.match(/(?:^|[\n;])\s*form:\s*([^|\n;]+)\|([^\n;]+)/i);
+  let requestForm = fresh ? undefined : p.requestForm;
+  if (custom) {
+    const fields = custom[2]
+      .split(",")
+      .map((v) => v.trim())
+      .filter(Boolean);
+    if (
+      !fields.length ||
+      fields.length > 8 ||
+      fields.some((v) => v.length > 45) ||
+      custom[1].length > 42
+    )
+      throw Error("Use a short form name and one to eight fields.");
+    requestForm = { title: custom[1].trim(), fields };
+  } else if (/\b(booking|appointments?|reservations?)\b/i.test(prompt))
+    requestForm = {
+      title: "Booking request",
+      fields: ["Name", "Preferred date", "Preferred time", "Service"],
+    };
+  if (/remove (?:the )?form/i.test(prompt)) requestForm = undefined;
+  const art =
+    fresh && /bakery|sourdough|bread/i.test(prompt)
+      ? "loaf"
+      : read("art") || (fresh ? "orbit" : p.art);
   const explicit = prompt
     .match(/\b(orbit|editorial|grid|center)\s+layout/i)?.[1]
     .toLowerCase() as BuilderProject["layout"];
@@ -236,6 +297,8 @@ export function applyPlan(
   return {
     ...p,
     products,
+    art,
+    requestForm,
     hiddenPages: [...hidden],
     layout,
     siteName: name,

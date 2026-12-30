@@ -1,5 +1,5 @@
 // A twisted torus mesh shared by the OBJ export and the browser renderer.
-export function mesh(seed, bakery = false) {
+export function mesh(seed, bakery = false, art = "orbit") {
   const vertices = [],
     faces = [],
     n = 88,
@@ -18,6 +18,14 @@ export function mesh(seed, bakery = false) {
           Math.max(0, Math.cos(latitude));
         const z = Math.cos(latitude);
         vertices.push([x, y, (z > 0 ? 0.94 : 0.22) * z - 0.15 * cut]);
+      } else if (art === "flower" || art === "wave") {
+        const petals = art === "flower" ? 5 + (seed % 4) : 2;
+        const radius = 0.85 + 0.36 * Math.cos(petals * a) + 0.26 * Math.cos(b);
+        vertices.push([
+          radius * Math.cos(a),
+          radius * Math.sin(a),
+          0.36 * Math.sin(b) + 0.25 * Math.sin(petals * a),
+        ]);
       } else
         vertices.push([
           r * Math.cos(a),

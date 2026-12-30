@@ -156,6 +156,49 @@ export function pages(p, dir) {
         '<label>Message<textarea required rows="5" maxlength="2000" name="details"></textarea></label><button>Send message</button><output aria-live="polite"></output></form>',
     ],
   };
+  if (p.requestForm) {
+    const { title, fields } = p.requestForm;
+    if (
+      !Array.isArray(fields) ||
+      fields.length > 8 ||
+      fields.some((f) => typeof f !== "string" || f.length > 45)
+    )
+      throw Error("Invalid form");
+    const fieldsHtml = fields
+      .map((label, i) => {
+        const type = /date/i.test(label)
+          ? "date"
+          : /time/i.test(label)
+            ? "time"
+            : /quantity|number of/i.test(label)
+              ? "number"
+              : "text";
+        return (
+          "<label>" +
+          e(label) +
+          '<input required maxlength="160" type="' +
+          type +
+          '" name="field' +
+          i +
+          '"></label>'
+        );
+      })
+      .join("");
+    content.request = [
+      "Request",
+      "<h1>" +
+        e(title) +
+        '</h1><p>Submitting a request does not confirm availability.</p><form data-request="true" action="contact" method="post">' +
+        msg +
+        fieldsHtml +
+        '<button>Submit request</button><output aria-live="polite"></output></form>',
+    ];
+    if (!products.length)
+      content.index[1] = content.index[1].replace(
+        'href="contact.html"',
+        'href="request.html"',
+      );
+  }
   if (!faq.faqs?.length) delete content.faq;
   if (!features.items?.length) delete content.services;
   if (products.length)
