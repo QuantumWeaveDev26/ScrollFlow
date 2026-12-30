@@ -39,11 +39,185 @@ export function mesh(seed, bakery = false, art = "orbit") {
     }
   return { vertices, faces, bakery };
 }
-export async function render({ vertices, faces, hue, bakery }) {
+export async function render({ vertices, faces, hue, bakery, scene }) {
   const canvas = document.createElement("canvas");
   canvas.width = canvas.height = 720;
   const ctx = canvas.getContext("2d", { willReadFrequently: true });
+  const schemes = {
+    lagoon: ["#064b65", "#71e0d8", "#fff4cd", "#f98a46", "#072b48", "#a7f4df"],
+    sunrise: ["#ef846b", "#ffd799", "#fff5d0", "#dc433b", "#50274e", "#efae73"],
+    twilight: [
+      "#403a84",
+      "#f19b95",
+      "#fff8e4",
+      "#ffb638",
+      "#261d47",
+      "#937cce",
+    ],
+    midnight: [
+      "#080e29",
+      "#2b438b",
+      "#dbfffd",
+      "#60ebcc",
+      "#070b1c",
+      "#786df0",
+    ],
+    orchid: ["#5d1e71", "#f6b7d8", "#fff5dc", "#ff653c", "#3b144b", "#ba75cd"],
+    forest: ["#133b31", "#a8c889", "#fcf0cd", "#ec9946", "#112925", "#54855d"],
+    sand: ["#f0c698", "#fff1d5", "#fffcf2", "#cb502d", "#43251c", "#ce975f"],
+  };
+  function poster(t) {
+    const palette = Object.hasOwn(schemes, scene.sky)
+      ? schemes[scene.sky]
+      : schemes.twilight;
+    const grad = ctx.createLinearGradient(0, 0, 140, 720);
+    grad.addColorStop(0, palette[0]);
+    grad.addColorStop(1, palette[1]);
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 720, 720);
+    const depth = (shape) =>
+      ["sun", "moon", "star", "planet"].includes(shape)
+        ? 0
+        : shape === "cloud"
+          ? 1
+          : ["ridge", "wave"].includes(shape)
+            ? 2
+            : 3;
+    const layers = scene.elements
+      .filter(Boolean)
+      .slice(0, 8)
+      .sort((a, b) => depth(a.shape) - depth(b.shape));
+    let horizon = 0;
+    for (const [i, item] of layers.entries()) {
+      if (!item) continue;
+      const num = (v) => Math.min(100, Math.max(0, Number(v) || 0));
+      const r = Math.max(38, num(item.size) * 3.6);
+      let tone =
+        palette[
+          2 +
+            Math.max(0, ["light", "bright", "deep", "soft"].indexOf(item.tone))
+        ];
+      const shift = Math.sin(t + i * 1.1);
+      ctx.save();
+      let x = 45 + 6.3 * num(item.x),
+        y = 45 + 6.3 * num(item.y);
+      if (depth(item.shape) === 0) {
+        x = Math.max(r + 34, Math.min(686 - r, x));
+        y = Math.max(r, Math.min(316, y));
+      }
+      if (item.shape === "cloud") {
+        y = Math.min(120, y);
+        ctx.globalAlpha = 0.65;
+      }
+      if (depth(item.shape) === 2) {
+        y = Math.min(706, Math.max(458, Math.min(y, 540)) + horizon * 76);
+        tone = palette[horizon++ % 2 ? 4 : 5];
+      }
+      if (item.shape === "tree") {
+        tone = palette[4];
+        y = Math.max(466, Math.min(582, y));
+      }
+      ctx.translate(x + shift * 10, y + Math.cos(t + i) * 9);
+      ctx.scale(r, r);
+      ctx.fillStyle = tone;
+      ctx.strokeStyle = tone;
+      ctx.lineWidth = 0.06;
+      ctx.beginPath();
+      switch (item.shape) {
+        case "sun":
+        case "planet":
+        case "ring":
+          ctx.arc(0, 0, 1, 0, Math.PI * 2);
+          if (item.shape === "ring") {
+            ctx.stroke();
+            break;
+          }
+          ctx.fill();
+          ctx.beginPath();
+          ctx.lineWidth = 0.018;
+          for (let j = 0; j < 5; j++) {
+            ctx.beginPath();
+            ctx.ellipse(
+              0,
+              0,
+              1.1 + j * 0.085,
+              item.shape === "planet" ? 0.38 + j * 0.05 : 1.1 + j * 0.085,
+              -0.42 + shift * 0.07,
+              0,
+              Math.PI * 2,
+            );
+            ctx.stroke();
+          }
+          break;
+        case "moon":
+          ctx.arc(0, 0, 1, -1.45, 1.45, true);
+          ctx.bezierCurveTo(-0.8, 0.6, -0.8, -0.6, 0.12, -0.99);
+          ctx.fill();
+          break;
+        case "cloud":
+          for (let j = -1; j <= 1; j++) {
+            ctx.beginPath();
+            ctx.arc(j * 0.58, j === 0 ? -0.18 : 0, j === 0 ? 0.66 : 0.5, 0, 7);
+            ctx.fill();
+          }
+          break;
+        case "wave":
+        case "ridge":
+          ctx.moveTo(-24, 24);
+          ctx.lineTo(-24, 0);
+          for (let j = -24; j <= 24; j += 2) {
+            if (item.shape === "wave")
+              ctx.bezierCurveTo(j + 0.7, -1, j + 1.3, 1, j + 2, 0);
+            else {
+              ctx.lineTo(j + 1, -1 + 0.28 * Math.sin(4 * j));
+              ctx.lineTo(j + 2, 0);
+            }
+          }
+          ctx.lineTo(24, 24);
+          ctx.fill();
+          break;
+        case "arch":
+        case "tower":
+          ctx.arc(0, 0, 0.8, Math.PI, 2 * Math.PI);
+          ctx.lineTo(0.8, 8);
+          ctx.lineTo(-0.8, 8);
+          ctx.fill();
+          ctx.fillStyle = palette[0];
+          for (let j = 0; j < 6; j++)
+            ctx.fillRect(-0.4, 0.2 + j * 0.52, 0.8, 0.18);
+          break;
+        case "tree":
+          ctx.fillRect(-0.045, 0, 0.09, 1.3);
+          ctx.moveTo(0, -1.3);
+          ctx.lineTo(0.75, 0.8);
+          ctx.lineTo(-0.75, 0.8);
+          ctx.fill();
+          break;
+        case "leaf":
+        case "petal":
+          ctx.rotate(0.45 + shift * 0.1);
+          for (let j = 0; j < (item.shape === "leaf" ? 1 : 8); j++) {
+            ctx.rotate(0.7854);
+            ctx.beginPath();
+            ctx.ellipse(0, -0.55, 0.27, 0.65, 0, 0, 7);
+            ctx.fill();
+          }
+          break;
+        default:
+          ctx.rotate(t * 0.0 + shift * 0.15);
+          for (let j = 0; j < 8; j++) {
+            const a = (j * Math.PI) / 4,
+              d = j % 2 === 0 ? 1 : 0.26;
+            ctx.lineTo(d * Math.cos(a), d * Math.sin(a));
+          }
+          ctx.fill();
+      }
+      ctx.restore();
+    }
+  }
   function draw(t) {
+    if (Array.isArray(scene?.elements) && scene.elements.length)
+      return poster(t);
     ctx.fillStyle = "hsl(" + hue + " 36% 10%)";
     if (bakery) {
       const background = ctx.createRadialGradient(300, 260, 30, 360, 360, 540);

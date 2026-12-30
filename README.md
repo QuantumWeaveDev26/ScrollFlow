@@ -121,3 +121,11 @@ Use compose.hostinger.yaml with SCROLLFLOW_IMAGE pinned to the GitHub Actions co
 Run node studio-runtime/release-test.mjs <llama-server-path> <gguf-path> after npm run build to exercise the same-origin production preview and standalone project export locally. The automated payment test uses an injected fixture. Real merchant payments are never initiated by this test suite.
 
 Add a custom request page by placing `Form: Event request | Name, Date, Guest count` on a separate line, with up to eight fields. The form always includes email. Records appear under contact with the request title and answers. Booking requests do not reserve inventory or calendar slots. Use fictional data on temporary previews. The model can select procedural flower, wave, orbit or loaf geometry for the exported visual assets.
+
+### Studio applications, media and design review
+
+Ask for a tracker or CRM and Qwen will suggest fields. Specify a schema on a separate line to control them, for example `App: Projects | Client, Deadline, Budget`. The App page supports create, edit, complete, reopen, delete, status filters, search and JSON export. Data is browser-local and isolated by build URL. Download records before switching builds. Avoid using temporary previews for confidential data.
+
+Qwen composes an illustration as a constrained scene. The renderer turns it into a PNG and four-second WebM. The project ZIP also includes the scene JSON and a separate procedural OBJ. No image service or GPU is needed. These are graphic illustrations. The browser compares layout geometry for four designs across three widths. Auto redesign selects an alternative to the current canvas layout. Inspect the final screenshots and review all generated facts.
+
+To enable Google Identity Services, register the production HTTPS origin with a Google Web client, set GOOGLE_CLIENT_ID in the Compose environment and recreate the web service. No Google client secret is used. Google accounts are keyed by verified subject. Existing email accounts are not automatically linked. Run `node studio-runtime/identity-test.mjs` for signed identity fixtures and `node studio-runtime/release-test.mjs <llama-server> <model.gguf> app` after the production build for app, media and redesign tests.

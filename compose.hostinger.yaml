@@ -15,6 +15,7 @@ services:
     container_name: scrollflow
     restart: unless-stopped
     environment:
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
       STUDIO_ORIGIN: https://scrollflow.srv1871828.hstgr.cloud
       NEXT_PUBLIC_SITE_URL: https://scrollflow.srv1871828.hstgr.cloud
       STUDIO_MODEL_URL: http://model:8080

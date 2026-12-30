@@ -58,7 +58,9 @@ export interface BuilderProject {
   layout?: "orbit" | "editorial" | "center" | "grid";
   products?: {name:string;price:number}[];
   hiddenPages?: string[];
-  art?:string;
+  scene?: {sky:string;elements: {shape:string;x:number;y:number;size:number;tone:string}[]};
+  app?:{title:string;columns:string[]};
+  art?: string;
   requestForm?:{title:string;fields:string[]};
   siteName: string;
   tagline: string;

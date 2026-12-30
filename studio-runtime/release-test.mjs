@@ -44,11 +44,19 @@ try {
       break;
     await delay(1000);
   }
-  const test = spawn(process.execPath, ["studio-runtime/e2e.mjs"], {
-    env: { ...process.env, TEST_ORIGIN: env.STUDIO_ORIGIN },
-    windowsHide: true,
-    stdio: "inherit",
-  });
+  const test = spawn(
+    process.execPath,
+    [
+      process.argv[4] === "app"
+        ? "studio-runtime/app-test.mjs"
+        : "studio-runtime/e2e.mjs",
+    ],
+    {
+      env: { ...process.env, TEST_ORIGIN: env.STUDIO_ORIGIN },
+      windowsHide: true,
+      stdio: "inherit",
+    },
+  );
   const [code] = await once(test, "exit");
   process.exitCode = code ?? 1;
 } finally {

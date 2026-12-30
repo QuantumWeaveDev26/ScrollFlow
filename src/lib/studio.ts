@@ -281,6 +281,39 @@ export function applyPlan(
     fresh && /bakery|sourdough|bread/i.test(prompt)
       ? "loaf"
       : read("art") || (fresh ? "orbit" : p.art);
+  const sceneData = plan.scene as BuilderProject["scene"];
+  const scene =
+    sceneData &&
+    typeof sceneData.sky === "string" &&
+    Array.isArray(sceneData.elements) &&
+    sceneData.elements.length > 0
+      ? { sky: sceneData.sky, elements: sceneData.elements.slice(0, 8) }
+      : fresh
+        ? undefined
+        : p.scene;
+  const customApp = prompt.match(/(?:^|[\n;])\s*app:\s*([^|\n;]+)\|([^\n;]+)/i);
+  let app = fresh ? undefined : p.app;
+  if (customApp || Array.isArray(plan.columns)) {
+    const labels = customApp
+      ? customApp[2].split(",")
+      : (plan.columns as string[]);
+    const columns = Array.from(
+      new Set(
+        labels
+          .map((v) => String(v).trim().slice(0, 40))
+          .filter(
+            (v) => v && !/password|secret|status|credit card|token/i.test(v),
+          ),
+      ),
+    ).slice(0, 8);
+    if (columns.length)
+      app = {
+        title:
+          customApp?.[1].trim().slice(0, 64) || read("appTitle", 64) || name,
+        columns,
+      };
+  }
+  if (/remove (?:the )?app/i.test(prompt)) app = undefined;
   const explicit = prompt
     .match(/\b(orbit|editorial|grid|center)\s+layout/i)?.[1]
     .toLowerCase() as BuilderProject["layout"];
@@ -297,6 +330,8 @@ export function applyPlan(
   return {
     ...p,
     products,
+    app,
+    scene,
     art,
     requestForm,
     hiddenPages: [...hidden],

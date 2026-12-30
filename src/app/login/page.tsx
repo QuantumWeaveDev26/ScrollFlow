@@ -1,5 +1,6 @@
 "use client";
 
+import {GoogleLogin} from "@/components/GoogleLogin";
 import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -100,6 +101,7 @@ export default function LoginPage() {
           </p>
 
 
+          {mode!=="forgot"&&<GoogleLogin/>}
           <form onSubmit={handleSubmit}>
             {mode === "register" && (
               <div className="field-group">

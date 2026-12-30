@@ -2,6 +2,7 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   output: "standalone",
+  outputFileTracingExcludes: {"/*":["./data/**/*","./models/**/*"]},
   images: {
     unoptimized: true,
   },

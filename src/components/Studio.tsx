@@ -24,8 +24,13 @@ export function Studio({
     checks: string[];
     repaired: boolean;
     version: string;
+    design?: { selected: string; requested: string; compact: boolean };
   } | null>(null);
-  async function publish(site: BuilderProject, controller: AbortController) {
+  async function publish(
+    site: BuilderProject,
+    controller: AbortController,
+    redesign = false,
+  ) {
     setMessage(
       "Rendering media, packaging pages and testing three screen sizes…",
     );
@@ -34,7 +39,7 @@ export function Studio({
       method: "POST",
       headers: { "Content-Type": "application/json" },
       signal: controller.signal,
-      body: version,
+      body: JSON.stringify({ ...site, redesign }),
     });
     const report = await res.json();
     if (!res.ok) throw Error(report.error || "Publishing failed");
@@ -48,7 +53,7 @@ export function Studio({
         ". Review claims before sharing.",
     );
   }
-  async function run(rebuild = false) {
+  async function run(rebuild = false, redesign = false) {
     const controller = new AbortController();
     setJob(controller);
     setMessage(
@@ -58,7 +63,7 @@ export function Studio({
     );
     try {
       if (rebuild) {
-        await publish(project, controller);
+        await publish(project, controller, redesign);
         return;
       }
       const response = await fetch("/api/studio", {
@@ -208,13 +213,14 @@ export function Studio({
             "Build Nila Bakery in Mysuru. Use an editorial layout. Include a FAQ.\nProducts: Sourdough ₹120, Cake ₹500",
             "A minimalist white portfolio for a Bengaluru architect",
             "A violet AI studio for independent retailers",
+            "Design an editorial project dashboard with a sunrise landscape.\nApp: Projects | Client, Deadline, Budget",
           ].map((example, i) => (
             <button
               key={example}
               className="btn-secondary btn-sm"
               onClick={() => setBrief(example)}
             >
-              {["Bakery", "Portfolio", "AI studio"][i]}
+              {["Bakery", "Portfolio", "AI studio", "Tracker"][i]}
             </button>
           ))}
         <span
@@ -254,6 +260,17 @@ export function Studio({
         >
           Build & test current site
         </button>
+        <button
+          className="btn-secondary btn-sm"
+          disabled={!!job}
+          onClick={() => run(true, true)}
+        >
+          Auto redesign
+        </button>
+        <small>
+          For a tracker add “App: Projects | Client, Deadline, Budget”. Records
+          stay in the browser.
+        </small>
         <small>
           For a shop, add a separate line like “Products: Bread ₹120, Cake
           ₹500”. Orders are unpaid. Add a custom page with “Form: Request a
@@ -262,6 +279,13 @@ export function Studio({
       </div>
       {published && (
         <div style={{ display: "grid", gap: 14 }}>
+          {published.design && (
+            <small>
+              Compared 4 layouts across 3 screen sizes · Selected{" "}
+              {published.design.selected}
+              {published.design.compact ? " · Adjusted heading size" : ""}
+            </small>
+          )}
           {published.version !== JSON.stringify(project) && (
             <strong>
               Previous build · rebuild to include your current edits
@@ -282,6 +306,13 @@ export function Studio({
               rel="noreferrer"
             >
               Open website ↗
+            </a>
+            <a
+              href={published.url + "/cover.png"}
+              target="_blank"
+              rel="noreferrer"
+            >
+              Cover image
             </a>
             <a href={"/api/publish?id=" + published.id} download="website.zip">
               Full project ZIP ↓

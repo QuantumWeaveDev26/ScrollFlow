@@ -1,3 +1,4 @@
+import { redesign } from "./redesign.mjs";
 import { chromium } from "playwright-core";
 import { zipSync } from "fflate";
 import {
@@ -21,6 +22,8 @@ for await (const part of process.stdin) input += part;
 const project = JSON.parse(input);
 mkdirSync(dir, { recursive: true });
 const names = pages(project, dir);
+if (project.app)
+  copyFileSync("studio-runtime/workspace.js", dir + "/workspace.js");
 copyFileSync("studio-runtime/pay.mjs", root + "/pay.mjs");
 copyFileSync("studio-runtime/server.mjs", root + "/server.mjs");
 copyFileSync("studio-runtime/site.js", dir + "/site.js");
@@ -85,7 +88,13 @@ const browser = await chromium.launch({
 let child;
 try {
   const painter = await browser.newPage();
-  const media = await painter.evaluate(render, { ...shape, hue: seed % 360 });
+  const media = await painter.evaluate(render, {
+    ...shape,
+    hue: seed % 360,
+    scene: project.scene,
+  });
+  if (project.scene)
+    writeFileSync(dir + "/composition.json", JSON.stringify(project.scene));
   for (const [name, base64] of Object.entries(media))
     writeFileSync(
       dir + "/" + (name === "png" ? "cover.png" : "motion.webm"),
@@ -108,6 +117,23 @@ try {
   page.on("response", (res) => {
     if (res.status() >= 400) errors.push(res.url());
   });
+  const design = await redesign(
+    page,
+    url,
+    project.layout || "center",
+    project.redesign === true,
+  );
+  if (design.selected !== project.layout)
+    pages({ ...project, layout: design.selected }, dir);
+  if (design.compact)
+    appendFileSync(
+      dir + "/site.css",
+      "\n.hero h1{font-size:clamp(36px,5vw,74px);overflow-wrap:anywhere} .hero{gap:24px}",
+    );
+  appendFileSync(
+    dir + "/site.css",
+    "\n#editor{margin-bottom:22px} #list .row{gap:8px;margin-top:18px} #list button{padding:10px 14px} #list h2{font-size:28px} select{font:inherit;padding:10px;border-radius:8px} #summary,#notice{margin:18px 0}",
+  );
   const checks = [];
   let repaired = false;
   for (const width of [390, 768, 1440]) {
@@ -182,7 +208,7 @@ try {
   ])
     files[name] = readFileSync(root + "/" + name);
   writeFileSync(root + "/site.zip", zipSync(files, { level: 1 }));
-  const report = { id, url, names, checks, repaired };
+  const report = { id, url, names, checks, repaired, design };
   writeFileSync(root + "/report.json", JSON.stringify(report));
   if (process.env.STUDIO_ORIGIN) child.kill();
   console.log(JSON.stringify(report));

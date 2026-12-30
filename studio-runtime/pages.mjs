@@ -156,6 +156,51 @@ export function pages(p, dir) {
         '<label>Message<textarea required rows="5" maxlength="2000" name="details"></textarea></label><button>Send message</button><output aria-live="polite"></output></form>',
     ],
   };
+  if (p.app) {
+    const { title, columns } = p.app;
+    if (
+      typeof title !== "string" ||
+      !Array.isArray(columns) ||
+      !columns.length ||
+      columns.length > 8 ||
+      columns.some((v) => typeof v !== "string" || v.length > 40)
+    )
+      throw Error("Invalid workspace schema");
+    const fields = columns
+      .map((name) => {
+        const type = /date|deadline/i.test(name)
+          ? "date"
+          : /price|qty|amount|quantity|stock|budget/i.test(name)
+            ? "number"
+            : /email/i.test(name)
+              ? "email"
+              : "text";
+        return (
+          "<label>" +
+          e(name) +
+          '<input name="' +
+          e(name) +
+          '" type="' +
+          type +
+          '" maxlength="180" required ' +
+          (type === "number" ? 'step="any"' : "") +
+          "></label>"
+        );
+      })
+      .join("");
+    content.app = [
+      "App",
+      '<p class="kicker">Personal workspace</p><h1>' +
+        e(title) +
+        '</h1><p>Records stay in this browser for this site. Export a copy before changing builds.</p><form id="editor">' +
+        fields +
+        '<div class="row"><button>Add record</button><button type="button" id="cancel">Clear</button></div></form><p role="status" id="notice"></p><div class="row"><label>Search records<input id="search" type="search"></label><label>Status <select id="filter"><option value="all">All</option><option>Open</option><option>Done</option></select></label><button id="export">Export JSON</button></div><p id="summary"></p><div class="cards" id="list"></div>',
+    ];
+    content.index[1] = content.index[1].replace(
+      /<a class="button".*?<\/a>/,
+      link("app", "Open app"),
+    );
+  }
   if (p.requestForm) {
     const { title, fields } = p.requestForm;
     if (
@@ -249,7 +294,9 @@ export function pages(p, dir) {
         title +
         '</title><meta name="description" content="' +
         e(p.tagline) +
-        '"><link rel="icon" href="cover.png"><link rel="stylesheet" href="site.css"><script defer src="site.js"></script></head><body class="' +
+        '"><link rel="icon" href="cover.png"><link rel="stylesheet" href="site.css"><script defer src="' +
+        (slug === "app" ? "workspace.js" : "site.js") +
+        '"></script></head><body class="' +
         layout +
         '"><header><a class="brand" href="index.html">' +
         brand +

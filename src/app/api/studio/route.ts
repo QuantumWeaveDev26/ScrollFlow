@@ -62,10 +62,101 @@ export async function POST(req: Request) {
     return Response.json({
       plan: { headline: exact[1].replace(/^["“]|["”]$/g, "") },
     });
+  const app =
+    /\b(app|application|dashboard|crm|manager|tracker|kanban|inventory|planner|todo)\b/i.test(
+      input.prompt,
+    );
+  const visual =
+    !edit ||
+    /\b(redesign|art|media|image|graphic|illustration|artwork|animation|scene)\b/i.test(
+      input.prompt,
+    );
+  const extras = {
+    ...(app
+      ? {
+          appTitle: { type: "string" },
+          columns: {
+            type: "array",
+            minItems: 3,
+            maxItems: 6,
+            items: { type: "string" },
+          },
+        }
+      : {}),
+    ...(visual
+      ? {
+          scene: {
+            type: "object",
+            properties: {
+              sky: {
+                type: "string",
+                enum: [
+                  "sunrise",
+                  "lagoon",
+                  "twilight",
+                  "midnight",
+                  "orchid",
+                  "forest",
+                  "sand",
+                ],
+              },
+              elements: {
+                type: "array",
+                minItems: 4,
+                maxItems: 7,
+                items: {
+                  type: "object",
+                  properties: {
+                    shape: {
+                      type: "string",
+                      enum: [
+                        "sun",
+                        "moon",
+                        "star",
+                        "cloud",
+                        "ridge",
+                        "wave",
+                        "tree",
+                        "tower",
+                        "planet",
+                        "leaf",
+                        "ring",
+                        "petal",
+                        "arch",
+                        "diamond",
+                      ],
+                    },
+                    x: { type: "integer", minimum: 0, maximum: 100 },
+                    y: { type: "integer", minimum: 0, maximum: 100 },
+                    size: { type: "integer", minimum: 5, maximum: 65 },
+                    tone: {
+                      type: "string",
+                      enum: ["light", "bright", "deep", "soft"],
+                    },
+                  },
+                  required: ["shape", "x", "y", "size", "tone"],
+                  additionalProperties: false,
+                },
+              },
+            },
+            required: ["sky", "elements"],
+            additionalProperties: false,
+          },
+        }
+      : {}),
+  };
+  const instructions =
+    (app
+      ? " Include appTitle and columns, an array of short field labels for the record type being managed. Do not include status, passwords or private credentials."
+      : "") +
+    (visual
+      ? " Compose an original layered poster for this brand in scene. Set sky, then draw elements back to front. x,y are center percentages from top left, size is percent of canvas. Spread subjects across the canvas. Use coherent landscape or abstract shapes."
+      : "");
   const system =
-    "You design compelling multi-page websites. Return only one flat JSON object. Allowed fields: " +
+    "You design compelling multi-page websites. Return only one JSON object. Allowed fields: " +
     fields +
-    ". All values are strings except palette. No HTML. Use concrete, concise copy in the requested language. Never output field instructions or placeholders. No claims about origin, customer counts, dates, event schedules or history unless supplied. Never invent reviews, metrics, prices, dates, delivery timelines, guarantees, availability or contact details. Answer FAQs using only supplied facts. " +
+    instructions +
+    ". Use the JSON schema types. No HTML. Use concrete, concise copy in the requested language. Never output field instructions or placeholders. No claims about origin, customer counts, dates, event schedules or history unless supplied. Never invent reviews, metrics, prices, dates, delivery timelines, guarantees, availability or contact details. Answer FAQs using only supplied facts. " +
     (edit
       ? "Return ONLY changed fields. Preserve everything else. For service or FAQ edits return the complete group."
       : "Write ALL required fields. Keep headline under 9 words, story under 50 words and other values under 22 words. Use distinct, specific service names.");
@@ -85,13 +176,16 @@ export async function POST(req: Request) {
           body: JSON.stringify({
             model: "local",
             temperature: attempt ? 0.2 : 0.55,
-            max_tokens: 1300,
+            max_tokens: 1450,
             response_format: {
               type: "json_object",
               schema: {
                 type: "object",
-                properties,
-                required: edit ? [] : keys.slice(0, -1),
+                properties: { ...properties, ...extras },
+                required: [
+                  ...(edit ? [] : keys.slice(0, -1)),
+                  ...Object.keys(extras),
+                ],
                 additionalProperties: false,
               },
             },

@@ -7,6 +7,7 @@ export interface UserRecord {
   name: string;
   email: string;
   passwordHash: string;
+  googleSubject?: string;
   provider: "email" | "google";
   createdAt: string;
 }
