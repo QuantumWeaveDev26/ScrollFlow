@@ -32,4 +32,4 @@ jobs:
             ghcr.io/quantumweavedev26/scrollflow:latest
             ghcr.io/quantumweavedev26/scrollflow:${{ github.sha }}
           build-args: |
-            NEXT_PUBLIC_SITE_URL=${{ vars.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000' }}
+            NEXT_PUBLIC_SITE_URL=${{ vars.NEXT_PUBLIC_SITE_URL || 'https://scrollflow.srv1871828.hstgr.cloud' }}

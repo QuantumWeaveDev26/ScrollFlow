@@ -26,12 +26,7 @@ const labels: Copy = {
   accentColor: "Accent",
   accentSecondary: "Secondary accent",
 };
-const mapping: Copy = {
-  name: "brandTitle",
-  label: "eyebrow",
-  intro: "subtitle",
-  button: "primaryCta",
-};
+import { mergeCopy, inspectLayout } from "@/lib/autoDraft";
 export function TemplateDetailActions({
   item,
   verbatimPrompt,
@@ -41,6 +36,7 @@ export function TemplateDetailActions({
 }) {
   const { favorites, toggleFavorite } = useAuth();
   const [copy, setCopy] = useState(() => defaults(item));
+  const [locked, keep] = useState<string[]>([]);
   const [before, remember] = useState<Copy>();
   const [brief, write] = useState("");
   const [note, notify] = useState("");
@@ -50,7 +46,33 @@ export function TemplateDetailActions({
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const id = new URLSearchParams(location.search).get("edit");
-    if (!id) return;
+    if (!id) {
+      const key = new URLSearchParams(location.search).get("draft");
+      if (!key) return;
+      const handle = requestAnimationFrame(() => {
+        try {
+          const draft = JSON.parse(
+            sessionStorage.getItem("sf-draft:" + key) || "null",
+          );
+          if (draft?.slug !== item.slug) throw Error();
+          setCopy(draft.copy);
+          write(draft.brief);
+          keep(draft.locked);
+          notify(
+            "Selected " +
+              item.title +
+              " after checking " +
+              draft.checked +
+              " layout(s) at three widths. Review the copy before publishing.",
+          );
+        } catch {
+          notify(
+            "This draft is unavailable in this tab. Open your saved draft or start again.",
+          );
+        }
+      });
+      return () => cancelAnimationFrame(handle);
+    }
     let stopped = false;
     fetch("/api/custom-templates?id=" + encodeURIComponent(id))
       .then((r) => r.json())
@@ -61,6 +83,7 @@ export function TemplateDetailActions({
         for (const key of Object.keys(content))
           if (typeof saved[key] === "string") content[key] = saved[key];
         setCopy(content);
+        keep(edit.templateLocks || []);
         write(edit.customNotes || "");
       })
       .catch(() => notify("Could not reload this draft."));
@@ -96,6 +119,7 @@ export function TemplateDetailActions({
       action === "ai" ? "Writing copy for " + item.title + "…" : "Saving…",
     );
     try {
+      if (action === "build") await inspectLayout(html);
       const endpoint =
         action === "ai"
           ? "studio"
@@ -110,6 +134,7 @@ export function TemplateDetailActions({
                 templateSlug: item.slug,
                 ...copy,
                 templateCopy: copy,
+                templateLocks: locked,
                 customNotes: brief,
               }
             : { slug: item.slug, copy };
@@ -121,22 +146,8 @@ export function TemplateDetailActions({
       const data = await r.json();
       if (!r.ok) throw Error(data.error || "Please try again.");
       if (action === "ai") {
-        const next = { ...copy };
-        for (const [key, v] of Object.entries(data.plan)) {
-          const target = mapping[key] || key;
-          if (
-            Object.hasOwn(labels, target) &&
-            typeof v === "string" &&
-            v.trim() &&
-            ![
-              "contactEmail",
-              "bgColor",
-              "accentColor",
-              "accentSecondary",
-            ].includes(target)
-          )
-            next[target] = v.trim();
-        }
+        const next = mergeCopy(copy, data.plan, locked);
+        await inspectLayout(templateSite(item, next));
         remember(copy);
         setCopy(next);
         notify("Copy updated. Review the wording before publishing.");

@@ -47,9 +47,13 @@ try {
   const test = spawn(
     process.execPath,
     [
-      process.argv[4] === "templates" ? "studio-runtime/templates-test.mjs" : process.argv[4] === "app"
-        ? "studio-runtime/app-test.mjs"
-        : "studio-runtime/e2e.mjs",
+      process.argv[4] === "auto"
+        ? "studio-runtime/auto-test.mjs"
+        : process.argv[4] === "templates"
+          ? "studio-runtime/templates-test.mjs"
+          : process.argv[4] === "app"
+            ? "studio-runtime/app-test.mjs"
+            : "studio-runtime/e2e.mjs",
     ],
     {
       env: { ...process.env, TEST_ORIGIN: env.STUDIO_ORIGIN },

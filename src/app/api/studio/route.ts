@@ -40,7 +40,7 @@ export async function POST(req: Request) {
     return fail("Enter a brief up to 2000 characters.", 400);
   const copyOnly = input.copyOnly === true;
   const copyKeys =
-    "name label headline intro button services service1 detail1 service2 detail2 service3 detail3 closing".split(
+    "name label headline intro button secondary services service1 detail1 service2 detail2 service3 detail3 closing".split(
       " ",
     );
   const edit = !!input.current;
@@ -204,7 +204,7 @@ export async function POST(req: Request) {
               {
                 role: "system",
                 content: copyOnly
-                  ? "Write only website copy for the business in the brief. Use their language. Return JSON with name (brand), label (category), headline (up to 7 words), intro (one sentence), button (short call to action), services (section heading), three distinct service titles with matching detail sentences, and closing (contact heading). Do not invent prices, contact details, metrics, reviews or guarantees. Keep each field under 20 words."
+                  ? "Write only website copy for the business in the brief. Use their language. Return JSON with name (brand), label (category), headline (up to 7 words), intro (one sentence), button (short contact action), secondary (short link to highlights), services (section heading), three distinct service titles with matching detail sentences, and closing (contact heading). Do not invent prices, contact details, metrics, reviews or guarantees. Keep each field under 20 words."
                   : system,
               },
               { role: "user", content: raw },

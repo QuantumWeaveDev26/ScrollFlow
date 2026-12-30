@@ -1,7 +1,7 @@
 import type { MetadataRoute } from "next";
 import { TEMPLATES } from "@/data/catalog";
 
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://scrollflow.app";
+import { SITE_URL } from "@/lib/siteOrigin";
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const staticRoutes = [
