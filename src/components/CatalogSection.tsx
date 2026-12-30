@@ -248,7 +248,7 @@ export function CatalogSection({
                     <div className="st-card-media-inner">
                       <PreviewArtwork item={item} priority={idx < 6} />
                     </div>
-                    <span className="st-card-preview-pill">Preview →</span>
+                    <span className="st-card-preview-pill">{kind==="templates"?"Use template →":"Preview →"}</span>
                   </div>
                   <div className="st-card-body">
                     <div>
@@ -274,7 +274,7 @@ export function CatalogSection({
                 kind === "templates" ? (
                   <Link
                     key={item.id}
-                    href={`/templates/${item.slug}`}
+                    href={`/templates/${item.slug}#edit`}
                     prefetch={false}
                     className="st-card"
                   >

@@ -14,7 +14,7 @@ try {
   const errors = [];
   page.on("pageerror", (err) => errors.push(err.message));
   if (process.env.TEST_RELEASES) await register(page, base);
-  await page.goto(base + "/builder");
+  await page.goto(base + "/builder?mode=studio");
   await page.waitForLoadState("networkidle");
   await page
     .getByLabel("Website brief")

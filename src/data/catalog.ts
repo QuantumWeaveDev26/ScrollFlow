@@ -1,3 +1,4 @@
+import {demoHtml} from "../lib/libraryDemos";
 export type CatalogKind = "templates" | "components" | "shaders" | "sections" | "ui";
 
 export interface CatalogItem {
@@ -104,6 +105,8 @@ function buildSourceCode(item: {
   category: string;
   description: string;
 }): string {
+  const demo=demoHtml(item.slug)
+  if(demo)return 'export default function LibraryDemo(){return <iframe title="'+item.title+'" sandbox="allow-scripts allow-forms" style={{width:"100%",height:"680px",border:0}} srcDoc={'+JSON.stringify(demo)+'}/>}'
   const componentName = item.title
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")

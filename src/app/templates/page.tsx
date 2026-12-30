@@ -15,7 +15,7 @@ export default function TemplatesPage() {
       <CatalogSection
         eyebrow={`${LIBRARY_COUNTS.templates} Templates in the library`}
         title="All website templates"
-        description="Every template in the ScrollFlow library is open to preview, copy, and download with starter Next.js source code."
+        description="Choose an editable layout. Replace the text by hand or with AI and export the same design."
         kind="templates"
         items={TEMPLATES}
         categories={CATEGORY_FILTERS.templates}

@@ -73,6 +73,7 @@ export async function POST(req: Request) {
         accentColor: String(body.accentColor ?? "#8bf3e6").trim(),
         accentSecondary: String(body.accentSecondary ?? "#46b7ff").trim(),
         customNotes: String(body.customNotes ?? "").trim(),
+        templateCopy: body.templateCopy && JSON.stringify(body.templateCopy).length<=24000 ? body.templateCopy : undefined,
         builderState: body.builderState ?? undefined,
         updatedAt: new Date().toISOString(),
       };

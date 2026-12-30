@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import type { CatalogItem } from "@/data/catalog";
+import {demoHtml} from "@/lib/libraryDemos";
 import { PreviewArtwork } from "./PreviewArtwork";
 import { useAuth } from "./AuthProvider";
 
@@ -196,6 +197,7 @@ function ItemPreviewModalBody({
     };
   }, [onClose]);
 
+  const demo=demoHtml(item.slug)
   const isFav = favorites.includes(item.id);
 
   const handleCopyPrompt = async () => {
@@ -213,12 +215,12 @@ function ItemPreviewModalBody({
     }
   };
 
-  const handleDownloadSource = () => {
-    const blob = new Blob([item.sourceCode], { type: "text/plain;charset=utf-8" });
+  const handleDownloadSource = (html=false) => {
+    const blob = new Blob([html?demo:item.sourceCode], { type: html?"text/html":"text/plain;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `${item.slug}.tsx`;
+    a.download = item.slug+(html?".html":".tsx");
     document.body.appendChild(a);
     a.click();
     a.remove();
@@ -245,7 +247,7 @@ function ItemPreviewModalBody({
       onClick={onClose}
     >
       <div className="modal-panel" onClick={(e) => e.stopPropagation()}>
-        <div className="modal-media">
+        <div className="modal-media" style={demo?{height:"min(62vh,620px)",aspectRatio:"auto",paddingTop:60}:undefined}>
           <span className="modal-cat-badge">{item.category}</span>
           {item.kind === "shaders" && (
             <button
@@ -278,12 +280,12 @@ function ItemPreviewModalBody({
               <path d="M18 6L6 18M6 6l12 12" strokeLinecap="round" />
             </svg>
           </button>
-          {item.kind === "components" ? (
+          {demo?<iframe title={item.title+" live demo"} sandbox="allow-scripts allow-forms" style={{width:"100%",height:"100%",border:0}} srcDoc={demo}/>:item.kind === "components" ? (
             <InteractiveComponentSandbox item={item} />
           ) : (
             <PreviewArtwork item={item} animate={shaderPlaying} priority />
           )}
-          <div className="modal-media-fade" />
+          {!demo && <div className="modal-media-fade" />}
         </div>
 
         <div className="modal-body">
@@ -297,7 +299,7 @@ function ItemPreviewModalBody({
             <button type="button" onClick={handleCopyPrompt} className="btn-primary">
               {copied ? "Prompt copied ✓" : "Copy the prompt →"}
             </button>
-            <button type="button" onClick={handleDownloadSource} className="btn-secondary">
+            {demo&&<button type="button" className="btn-secondary" onClick={()=>handleDownloadSource(true)}>Download HTML</button>}<button type="button" onClick={()=>handleDownloadSource()} className="btn-secondary">
               Download source (.tsx)
             </button>
             <Link

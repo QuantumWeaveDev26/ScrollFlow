@@ -99,11 +99,11 @@ export default function McpPage() {
           background: "var(--color-ink-2)",
         }}
       >
-        <div className="animate-marquee-slow" style={{ gap: 16 }}>
+        <div className="animate-marquee-slow editable-strip" style={{ gap: 16 }}>
           {stripItems.map((item, i) => (
             <Link
               key={`${item.id}-${i}`}
-              href={`/templates/${item.slug}`}
+              aria-label={`Edit ${item.title} template`} href={`/templates/${item.slug}#edit`}
               style={{
                 width: 240,
                 height: 148,

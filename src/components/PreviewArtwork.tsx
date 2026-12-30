@@ -1,12 +1,14 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
+import {templateSite} from "@/lib/templateSite";
+import {demoHtml} from "@/lib/libraryDemos";
 import type { CatalogItem } from "@/data/catalog";
 
 interface PreviewArtworkProps {
   item: CatalogItem;
   animate?: boolean;
-  priority?: boolean;
+  priority?: boolean; reference?:boolean;
 }
 
 function hashSeed(str: string): number {
@@ -521,14 +523,35 @@ function ProceduralScene({ item }: { item: CatalogItem }) {
   );
 }
 
+function MiniSite({html,title}:{html:string;title:string}){
+ const ref=useRef<HTMLDivElement>(null)
+ const [shown,show]=useState(false)
+ useEffect(()=>{
+ const el=ref.current!
+ const observer=new ResizeObserver(([entry])=>{
+ const w=entry.contentRect.width,h=entry.contentRect.height
+ if(w&&h){el.style.setProperty("--scale",String(w/960));el.style.setProperty("--height",960*h/w+"px")}
+ })
+ const visible=new IntersectionObserver(([entry])=>show(entry.isIntersecting),{rootMargin:"600px"})
+ visible.observe(el)
+ observer.observe(el)
+ return ()=>{observer.disconnect();visible.disconnect()}
+ },[])
+ return <div ref={ref} style={{width:"100%",height:"100%",overflow:"hidden",pointerEvents:"none"}} inert>
+ {shown&&<iframe aria-hidden="true" tabIndex={-1} title={title+" editable layout"} sandbox="" loading="lazy" srcDoc={html} style={{width:960,maxWidth:"none",height:"var(--height,560px)",border:0,transformOrigin:"0 0",transform:"scale(var(--scale,.35))",pointerEvents:"none"}}/>}
+ </div>
+}
+
 export function PreviewArtwork({
   item,
   animate = false,
-  priority = false,
+  priority = false, reference=false,
 }: PreviewArtworkProps) {
   const [posterFailed, setPosterFailed] = useState(false);
   const [videoFailed, setVideoFailed] = useState(false);
 
+  const demo=demoHtml(item.slug)
+  if(!reference && (demo||item.kind==="templates"))return <MiniSite title={item.title} html={demo||templateSite(item)} />
   // Shaders always shine best with live procedural canvas (or R2 poster if loaded & static)
   if (item.kind === "shaders" && (animate || !item.posterUrl || posterFailed)) {
     return <ShaderCanvas item={item} animate={animate} />;

@@ -137,3 +137,11 @@ Sign in **before** building on the hosted studio. Open **Publish & manage websit
 The owner can read the latest 100 submissions per public site in the builder. The inbox stays with the destination across releases. Taking a site offline keeps its records. Tracker rows remain browser-local. Back up the entire data volume including releases.sqlite and data/sites together. Keep version directories when cleaning up previews. A single Node instance owns this filesystem. No automatic retention or multi-host replication is configured.
 
 Every build exercises available forms in an isolated browser with intercepted submissions, checks tracker persistence when present and includes quality.json in the ZIP. To run real publishing, rollback and inbox tests, set TEST_RELEASES=1 before running the app release test. It creates isolated QA accounts using example.invalid and takes the test destination offline. Use a test database where possible.
+
+### Template-first workflow
+
+Open /builder, choose a gallery layout and edit the copy directly or choose Write website copy. The AI receives a text-only schema. Gallery thumbnails, editor, HTML download and hosted template builds share the same renderer. Sign in before saving drafts or preparing a public build. Enter your contact email and review the wording before publishing. The freeform multipage studio remains at /builder?mode=studio.
+
+Gallery layouts are ScrollFlow adaptations. Original posters and videos are separate references. For 15 source-backed designs, Edit original MotionSites design opens the pinned upstream HTML in a separate sandbox. The original editor supports static text replacement and HTML download with externally hosted dependencies. Dynamic script content and text baked into images are outside its scope. Each public/originals JSON includes its MotionSites source URL, revision and MIT license in the final HTML chunk.
+
+Run node studio-runtime/release-test.mjs <llama-server> <gguf> templates against a local production build for template copy, draft, publishing, catalog and contact tests. The test creates a QA account and takes its test site offline.

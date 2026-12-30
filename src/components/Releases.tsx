@@ -161,12 +161,12 @@ export function Releases({ latest, busy }: { latest?: string; busy: boolean }) {
             </div>
           )}
           <small>
-            Choose a tested build. Public links stay active until taken offline.
+            Choose a saved build. Public links stay active until taken offline.
             Earlier versions can be restored without clearing submissions.
           </small>
           <div style={{ maxHeight: 220, overflow: "auto" }}>
             {!builds.length &&
-              "Build a website while signed in to see it here."}
+              "Prepare a build while signed in to see it here."}
             {builds.map((b) => (
               <div
                 key={b.id}

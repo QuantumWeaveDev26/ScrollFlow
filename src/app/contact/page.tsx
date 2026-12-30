@@ -15,10 +15,12 @@ export default function ContactPage() {
     notes: "",
   });
   const [status, setStatus] = useState<"idle" | "submitting" | "success" | "error">("idle");
+  const [draft,setDraft]=useState("");
   const [feedback, setFeedback] = useState("");
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setDraft("");
     setStatus("submitting");
     setFeedback("");
     try {
@@ -33,9 +35,11 @@ export default function ContactPage() {
         setFeedback(data.error || "Please check the required fields.");
       } else {
         setStatus("success");
-        setFeedback(
-          data.message || "Request received. We'll reply within a day or two."
-        );
+        const body=Object.entries(form).filter(([,value])=>value.trim()).map(([key,value])=>key.replace("projectType","Project type").replace(/^./,c=>c.toUpperCase())+": "+value).join("\r\n\r\n")
+        const url="mailto:team.brandmint@gmail.com?subject="+encodeURIComponent("ScrollFlow project request · "+form.name.replace(/[\r\n]/g," "))+"&body="+encodeURIComponent(body)
+        setDraft(url)
+        setFeedback("Request saved. Press Send in your email app to deliver it to BrandMint.")
+        window.location.href=url
         setForm({
           name: "",
           email: "",
@@ -73,16 +77,16 @@ export default function ContactPage() {
                 Prefer email?
               </div>
               <a
-                href="mailto:hello@scrollflow.app"
+                href="mailto:team.brandmint@gmail.com"
                 style={{
                   fontFamily: "var(--font-display)",
-                  fontSize: 22,
+                  fontSize: "clamp(16px, 4vw, 22px)", overflowWrap:"anywhere",
                   fontWeight: 700,
                   color: "var(--color-bone)",
                   display: "block",
                 }}
               >
-                hello@scrollflow.app
+                team.brandmint@gmail.com
               </a>
               <p style={{ fontSize: 13.5, color: "var(--color-mist)", marginTop: 6 }}>
                 We reply within a day or two.
@@ -191,6 +195,8 @@ export default function ContactPage() {
               />
             </div>
 
+            <p style={{fontSize:14,marginBottom:12}}>Save your brief and open an email draft to team.brandmint@gmail.com. Send it from your email app.</p>
+            {draft && <a href={draft} style={{color:"var(--color-foam)"}}>Reopen email draft ↗</a>}
             {feedback && (
               <p
                 style={{
@@ -209,7 +215,7 @@ export default function ContactPage() {
               className="btn-primary"
               style={{ width: "100%" }}
             >
-              {status === "submitting" ? "Sending request..." : "Send request"}
+              {status === "submitting" ? "Saving request..." : "Send request"}
             </button>
           </form>
         </div>

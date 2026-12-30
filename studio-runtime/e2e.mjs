@@ -54,7 +54,7 @@ try {
       readFileSync("data/sites/" + process.argv[2] + "/report.json"),
     );
   else {
-    await page.goto(base + "/builder");
+    await page.goto(base + "/builder?mode=studio");
     await page.waitForLoadState("networkidle");
     result = await run(
       "Build Nila Bakery in Mysuru. Include a FAQ, services and story. Use an editorial layout. Email hello@nila.example.\nProducts: Sourdough ₹120, Cake ₹500",

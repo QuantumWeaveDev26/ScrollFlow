@@ -1,5 +1,6 @@
 "use client";
 
+import {useRouter} from "next/navigation";
 import {Studio} from "./Studio";
 import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
@@ -11,7 +12,7 @@ import {
   createSection,
   generateBuilderHtml,
   generateBuilderTsx,
-  makeId,
+
   type BuilderProject,
   type BuilderSection,
   type BuilderSectionType,
@@ -63,6 +64,7 @@ function downloadFile(filename: string, content: string, mime: string) {
 const AUTOSAVE_KEY = "scrollflow-builder-autosave-v1";
 
 export function WebsiteBuilderClient() {
+  const router=useRouter();
   const { user } = useAuth();
   const [project, setProjectRaw] = useState<BuilderProject>(STARTER_PROJECTS[0].project);
   const [past, setPast] = useState<BuilderProject[]>([]);
@@ -247,47 +249,8 @@ export function WebsiteBuilderClient() {
     setSelectedId(cloned.sections[0]?.id ?? "");
   };
 
-  const loadFromTemplate = (slug: string) => {
-    const tpl = TEMPLATES.find((t) => t.slug === slug);
-    if (!tpl) return;
-    const hero = createSection("hero");
-    hero.eyebrow = tpl.category.toUpperCase();
-    hero.heading = tpl.title;
-    hero.subheading = tpl.description;
-    hero.imageUrl = tpl.posterUrl || "";
-    const features = createSection("features");
-    features.heading = `Highlights of ${tpl.title}`;
-    features.items = tpl.tags.slice(0, 3).map((tag) => ({
-      id: makeId("card"),
-      title: tag.replaceAll("-", " ").replace(/\b\w/g, (c) => c.toUpperCase()),
-      body: `Tailored ${tag} experience designed cleanly for ${tpl.title}.`,
-    }));
-    const cta = createSection("cta");
-    cta.heading = `Ready to launch ${tpl.title}?`;
-    const footer = createSection("footer");
-    footer.heading = tpl.title;
-    footer.body = `© 2026 ${tpl.title}. All rights reserved.`;
-
-    const next: BuilderProject = {
-      siteName: tpl.title,
-      tagline: tpl.category,
-      navCtaLabel: "Get Started →",
-      navCtaHref: "#cta",
-      showNavbar: true,
-      theme: {
-        bgColor: "#07080a",
-        surfaceColor: "#101318",
-        textColor: "#f3f5f8",
-        mutedColor: "#9aa2ad",
-        accentColor: tpl.accent[2] || "#8bf3e6",
-        accentSecondary: tpl.accent[1] || "#46b7ff",
-        fontPair: "bricolage",
-        isLight: false,
-      },
-      sections: [hero, features, cta, footer],
-    };
-    commitProject(next);
-    setSelectedId(hero.id);
+  const loadFromTemplate = (slug:string) => {
+   if(TEMPLATES.some(t=>t.slug===slug))router.push("/templates/"+slug+"#edit")
   };
 
   const handleSave = async () => {

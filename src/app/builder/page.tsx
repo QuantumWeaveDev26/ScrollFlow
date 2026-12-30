@@ -1,6 +1,7 @@
 import { SiteShell } from "@/components/SiteShell";
 import { WebsiteBuilderClient } from "@/components/WebsiteBuilderClient";
-import { TEMPLATES } from "@/data/catalog";
+import {CatalogSection} from "@/components/CatalogSection";
+import { TEMPLATES,CATEGORY_FILTERS } from "@/data/catalog";
 
 export const metadata = {
   title: "Website Builder — ScrollFlow",
@@ -8,7 +9,13 @@ export const metadata = {
     "Create, customize, preview, and export a complete responsive website directly inside ScrollFlow.",
 };
 
-export default function BuilderPage() {
+export default async function BuilderPage({searchParams}:{searchParams:Promise<{edit?:string;mode?:string}>}) {
+ const query=await searchParams
+ if(!query.edit&&query.mode!=="studio")return <SiteShell>
+ <div className="st-container" style={{paddingTop:32}}><a className="btn-secondary btn-sm" href="/builder?mode=studio">Open freeform AI studio ↗</a></div>
+ <CatalogSection eyebrow={TEMPLATES.length+" editable templates"} title="Choose your website" description="Pick a design, then change its words yourself or let AI write the copy. Your selected layout stays in place." kind="templates" items={TEMPLATES} categories={CATEGORY_FILTERS.templates} showSearch showSort/>
+ </SiteShell>
+
   return (
     <SiteShell>
       <section style={{ padding: "52px 0 88px" }}>

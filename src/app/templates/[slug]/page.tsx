@@ -88,26 +88,14 @@ export default async function TemplateDetailPage({
               </span>
             </div>
             <h1 className="st-section-title">{item.title}</h1>
-            <p className="st-lead" style={{ marginTop: 14 }}>
-              {item.description}
-            </p>
+            <p className="st-lead" style={{ marginTop: 14 }}>Customize the gallery layout below. Original media is shown separately for reference.</p>
           </div>
 
-          {/* Full-width Preview Stage */}
-          <div
-            style={{
-              marginTop: 32,
-              borderRadius: 22,
-              overflow: "hidden",
-              border: "1px solid var(--color-line-strong)",
-              background: "var(--color-ink-2)",
-              aspectRatio: "16 / 9.2",
-              boxShadow: "0 30px 90px -28px rgba(70,183,255,0.28)",
-            }}
-          >
-            <PreviewArtwork item={item} animate priority />
-          </div>
-
+          <details style={{marginTop:16}}>
+           <summary style={{cursor:"pointer"}}>View original media reference</summary>
+           <div style={{aspectRatio:"16 / 9",overflow:"hidden"}}><PreviewArtwork item={item} animate priority reference /></div>
+          </details>
+          <div id="edit" style={{scrollMarginTop:100}}/>
           {/* Prompt, Live Template Editor & Download Actions */}
           <TemplateDetailActions item={item} verbatimPrompt={verbatimPrompt} />
 

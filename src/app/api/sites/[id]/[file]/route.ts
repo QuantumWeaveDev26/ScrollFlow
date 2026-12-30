@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { liveBuild, registry } from "@/lib/releases";
 import path from "node:path";
 import { readFile, stat } from "node:fs/promises";
@@ -31,11 +32,22 @@ async function handle(req: Request, ctx: Ctx) {
       if (!/^[a-z0-9-]+\.(html|js|css|png|webm|obj)$/.test(file))
         return reject();
       const data = await readFile(path.join(dir, "public", file));
+      const style =
+        file === "index.html"
+          ? data.toString().match(/<style>([\s\S]*?)<\/style>/)?.[1]
+          : undefined;
+      const stylePolicy = style
+        ? " 'sha256-" +
+          createHash("sha256").update(style).digest("base64") +
+          "'"
+        : "";
       return new Response(new Uint8Array(data), {
         headers: {
           "Content-Type": types[file.split(".")[1]],
           "Content-Security-Policy":
-            "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self'; media-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'",
+            "default-src 'none'; script-src 'self'; style-src 'self'" +
+            stylePolicy +
+            "; connect-src 'self'; img-src 'self'; media-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'",
           "Cache-Control": "private, no-store",
           "X-Robots-Tag": live ? "index, follow" : "noindex, nofollow",
         },
@@ -47,6 +59,10 @@ async function handle(req: Request, ctx: Ctx) {
       Number(req.headers.get("content-length")) > 8000
     )
       return reject(400);
+    if (
+      JSON.parse(await readFile(path.join(dir, "report.json"), "utf8")).template
+    )
+      return reject();
     if (!takeSlot("forms", 30)) return reject(429);
     const { email, details, cart } = await req.json();
     if (

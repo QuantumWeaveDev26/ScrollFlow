@@ -99,7 +99,7 @@ export default function AccountPage() {
                   const isBuilderProject =
                     Boolean(d.builderState) || d.templateSlug.startsWith("builder-");
                   const reopenHref = isBuilderProject
-                    ? `/builder?edit=${encodeURIComponent(d.id)}`
+                    ? `/builder?mode=studio&edit=${encodeURIComponent(d.id)}`
                     : `/templates/${d.templateSlug}?edit=${encodeURIComponent(d.id)}`;
                   return (
                     <div key={d.id} className="form-card" style={{ padding: 20 }}>

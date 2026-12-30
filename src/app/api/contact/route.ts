@@ -37,7 +37,7 @@ export async function POST(req: Request) {
     return NextResponse.json({
       ok: true,
       id: record.id,
-      message: "Request received! The Studio team will reply within 1–2 days.",
+      message: "Request saved. Send the draft in your email app to deliver it to BrandMint.",
     });
   } catch {
     return NextResponse.json({ error: "Could not process request." }, { status: 400 });
