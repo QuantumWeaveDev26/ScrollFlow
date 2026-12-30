@@ -1,9 +1,7 @@
 services:
   scrollflow:
-    build:
-      context: https://github.com/QuantumWeaveDev26/ScrollFlow.git#main
-      args:
-        NEXT_PUBLIC_SITE_URL: ${NEXT_PUBLIC_SITE_URL:-http://localhost:3000}
+    image: ghcr.io/quantumweavedev26/scrollflow:latest
+    pull_policy: always
     container_name: scrollflow
     restart: unless-stopped
     ports:
