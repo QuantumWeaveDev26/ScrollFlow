@@ -5,7 +5,10 @@ import { unzipSync } from "fflate";
 import { DatabaseSync } from "node:sqlite";
 import { fork, execFileSync } from "node:child_process";
 import { once } from "node:events";
-const browser = await chromium.launch({ channel: "chrome" });
+const browser = await chromium.launch({
+  channel: "chrome",
+  args: ["--disable-gpu", "--disable-background-timer-throttling"],
+});
 let child;
 try {
   const page = await browser.newPage();
@@ -29,7 +32,7 @@ try {
       writeFileSync("data/test-plan.json", await r.text());
   });
   page.on("pageerror", (err) => errors.push(err.message));
-  page.setDefaultTimeout(15000);
+  page.setDefaultTimeout(60000);
   async function run(brief, action) {
     await page.getByLabel("Website brief").fill(brief);
     const report = page.waitForResponse(

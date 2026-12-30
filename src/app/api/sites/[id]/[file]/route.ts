@@ -1,3 +1,4 @@
+import { liveBuild, registry } from "@/lib/releases";
 import path from "node:path";
 import { readFile, stat } from "node:fs/promises";
 import { DatabaseSync } from "node:sqlite";
@@ -14,12 +15,16 @@ const types: Record<string, string> = {
 async function handle(req: Request, ctx: Ctx) {
   const { id, file } = await ctx.params;
   const reject = (status = 404) => new Response(null, { status });
-  if (!studioAllowed(req) || !/^[-a-f0-9]{36}$/.test(id)) return reject();
-  const dir = path.join(process.cwd(), "data", "sites", id);
+  if (!studioAllowed(req) || !/^(?:live-)?[-a-f0-9]{36}$/.test(id))
+    return reject();
+  const live = id.startsWith("live-");
+  const build = live ? liveBuild(id) : id;
+  if (!build) return reject();
+  const dir = path.join(process.cwd(), "data", "sites", build);
   try {
     if (
-      Date.now() - (await stat(path.join(dir, "report.json"))).mtimeMs >
-      7200000
+      !live &&
+      Date.now() - (await stat(path.join(dir, "report.json"))).mtimeMs > 7200000
     )
       return reject(410);
     if (req.method === "GET") {
@@ -32,7 +37,7 @@ async function handle(req: Request, ctx: Ctx) {
           "Content-Security-Policy":
             "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self'; media-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'",
           "Cache-Control": "private, no-store",
-          "X-Robots-Tag": "noindex, nofollow",
+          "X-Robots-Tag": live ? "index, follow" : "noindex, nofollow",
         },
       });
     }
@@ -75,6 +80,21 @@ async function handle(req: Request, ctx: Ctx) {
       record.length > 2000
     )
       return reject(400);
+    if (live) {
+      const receipt = crypto.randomUUID();
+      const saved = registry(
+        (db) =>
+          db
+            .prepare(
+              "INSERT INTO inbox SELECT ?,site,current,?,?,?,?,? FROM releases WHERE site=? AND current=?",
+            )
+            .run(receipt, Date.now(), file, email, record, total, id, build)
+            .changes,
+      );
+      return saved
+        ? Response.json({ id: receipt, total }, { status: 201 })
+        : reject(409);
+    }
     const db = new DatabaseSync(path.join(dir, "records", "site.sqlite"));
     const receipt = crypto.randomUUID();
     try {

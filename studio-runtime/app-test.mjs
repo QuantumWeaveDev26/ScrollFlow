@@ -1,13 +1,19 @@
+import { register, lifecycle } from "./release-flow.mjs";
 import { chromium } from "playwright-core";
 import assert from "node:assert/strict";
 import { unzipSync } from "fflate";
 import { writeFileSync, mkdirSync } from "node:fs";
 const base = process.env.TEST_ORIGIN || "http://127.0.0.1:3141";
-const browser = await chromium.launch({ channel: "chrome" });
+const browser = await chromium.launch({
+  channel: "chrome",
+  args: ["--disable-gpu"],
+});
 try {
   const page = await browser.newPage();
+  page.setDefaultTimeout(60000);
   const errors = [];
   page.on("pageerror", (err) => errors.push(err.message));
+  if (process.env.TEST_RELEASES) await register(page, base);
   await page.goto(base + "/builder");
   await page.waitForLoadState("networkidle");
   await page
@@ -95,6 +101,12 @@ try {
     composition.sky,
     composition.elements.map((x) => x.shape),
   );
+  assert(
+    JSON.parse(
+      Buffer.from(files["quality.json"]).toString(),
+    ).interactions.includes("app persistence"),
+  );
+  if (process.env.TEST_RELEASES) await lifecycle(page, base, first, result);
   assert.deepEqual(errors, []);
   mkdirSync("data", { recursive: true });
   const name = base.startsWith("https") ? "live-app" : "local-app";

@@ -1,3 +1,4 @@
+import { owner, registry } from "@/lib/releases";
 import { spawn } from "node:child_process";
 import { readFile, statfs, stat } from "node:fs/promises";
 import path from "node:path";
@@ -32,6 +33,7 @@ export async function POST(req: Request) {
           { status: 507 },
         );
     }
+    const user = await owner();
     const raw = await req.text();
     if (raw.length > 80000 || !JSON.parse(raw)?.siteName)
       throw Error("Invalid site");
@@ -71,6 +73,17 @@ export async function POST(req: Request) {
       child.stdin.end(raw);
     });
     const report = JSON.parse(result);
+    if (user && process.env.STUDIO_ORIGIN)
+      registry((db) =>
+        db
+          .prepare("INSERT INTO builds VALUES(?,?,?,?)")
+          .run(
+            report.id,
+            user,
+            String(JSON.parse(raw).siteName).slice(0, 100),
+            Date.now(),
+          ),
+      );
     if (process.env.STUDIO_ORIGIN)
       report.url = process.env.STUDIO_ORIGIN + "/api/sites/" + report.id;
     return Response.json(report);

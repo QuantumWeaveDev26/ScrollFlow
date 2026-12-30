@@ -1,3 +1,4 @@
+import { exercise } from "./interactions.mjs";
 import { redesign } from "./redesign.mjs";
 import { chromium } from "playwright-core";
 import { zipSync } from "fflate";
@@ -192,6 +193,7 @@ try {
       checks.push(name + " " + width);
     }
   }
+  const interactions = await exercise(page, url, names);
   if (errors.length) throw Error(errors.join(","));
   const files = {};
   for (const name of readdirSync(dir))
@@ -207,8 +209,11 @@ try {
     "records.mjs",
   ])
     files[name] = readFileSync(root + "/" + name);
+  files["quality.json"] = Buffer.from(
+    JSON.stringify({ design, checks, repaired, interactions }, null, 2),
+  );
   writeFileSync(root + "/site.zip", zipSync(files, { level: 1 }));
-  const report = { id, url, names, checks, repaired, design };
+  const report = { id, url, names, checks, repaired, design, interactions };
   writeFileSync(root + "/report.json", JSON.stringify(report));
   if (process.env.STUDIO_ORIGIN) child.kill();
   console.log(JSON.stringify(report));

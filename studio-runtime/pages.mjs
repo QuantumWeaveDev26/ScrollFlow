@@ -274,6 +274,9 @@ export function pages(p, dir) {
       .replace('href="shop.html"', 'href="contact.html"')
       .replace("Shop now →", "Contact us →");
   for (const [slug, [title, html]] of Object.entries(content)) {
+    const description =
+      (slug === "index" ? "" : title + " · ") +
+      e(String(p.tagline || hero.subheading || p.siteName).slice(0, 155));
     const nav = Object.keys(content)
       .map(
         (key) =>
@@ -293,7 +296,15 @@ export function pages(p, dir) {
         " · " +
         title +
         '</title><meta name="description" content="' +
-        e(p.tagline) +
+        description +
+        '"><meta property="og:title" content="' +
+        brand +
+        " · " +
+        title +
+        '"><meta property="og:description" content="' +
+        description +
+        '"><meta property="og:type" content="website"><meta name="theme-color" content="' +
+        bg +
         '"><link rel="icon" href="cover.png"><link rel="stylesheet" href="site.css"><script defer src="' +
         (slug === "app" ? "workspace.js" : "site.js") +
         '"></script></head><body class="' +

@@ -1,3 +1,4 @@
+import { Releases } from "./Releases";
 import { useState, useRef, useEffect } from "react";
 import type { BuilderProject } from "@/lib/builderExport";
 import { applyPlan, briefContext } from "@/lib/studio";
@@ -43,14 +44,22 @@ export function Studio({
     });
     const report = await res.json();
     if (!res.ok) throw Error(report.error || "Publishing failed");
-    setPublished({ ...report, version });
+    const selected = { ...site, layout: report.design.selected };
+    const unchanged = JSON.stringify(active.current) === version;
+    if (unchanged && selected.layout !== site.layout) apply(selected);
+    setPublished({
+      ...report,
+      version: unchanged ? JSON.stringify(selected) : version,
+    });
     setMessage(
       report.names.length +
         " pages · " +
         report.checks.length +
         " browser checks passed" +
         (report.repaired ? " · overflow repaired" : "") +
-        ". Review claims before sharing.",
+        " · " +
+        report.interactions.length +
+        " interactions tested. Review claims before sharing.",
     );
   }
   async function run(rebuild = false, redesign = false) {
@@ -277,6 +286,7 @@ export function Studio({
           quote | Name, Service, Budget”.
         </small>
       </div>
+      <Releases latest={published?.id} busy={!!job} />
       {published && (
         <div style={{ display: "grid", gap: 14 }}>
           {published.design && (
