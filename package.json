@@ -6,7 +6,9 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "test:studio": "node studio-runtime/e2e.mjs",
+    "studio": "pwsh -NoProfile -File ./start-ai.ps1"
   },
   "dependencies": {
     "next": "16.5.3",
@@ -14,11 +16,14 @@
     "react-dom": "19.3.1"
   },
   "devDependencies": {
-    "@types/node": "^20",
+    "@types/node": "^22.20.8",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^10",
     "eslint-config-next": "16.5.3",
+    "fflate": "^0.8.4",
+    "playwright-core": "^1.66.1",
+    "prettier": "^3.10.3",
     "typescript": "^5"
   }
 }

@@ -1,0 +1,46 @@
+services:
+  model:
+    image: ghcr.io/ggml-org/llama.cpp:server@sha256:78a923e719db95803ffc5d1ab7f2c34e75eaebf12aad0d22e4eeb2ecc6d1c97c
+    restart: unless-stopped
+    command: ["-m","/models/qwen.gguf","--host","0.0.0.0","--port","8080","-t","2","-c","4096","-np","1"]
+    environment:
+      LLAMA_API_KEY: ${SCROLLFLOW_AI_KEY:?required}
+    volumes:
+      - ./models:/models:ro
+    networks: [private]
+    mem_limit: 1900m
+    cpus: 1.25
+  scrollflow:
+    image: ${SCROLLFLOW_IMAGE:?required}
+    container_name: scrollflow
+    restart: unless-stopped
+    environment:
+      STUDIO_ORIGIN: https://scrollflow.srv1871828.hstgr.cloud
+      NEXT_PUBLIC_SITE_URL: https://scrollflow.srv1871828.hstgr.cloud
+      STUDIO_MODEL_URL: http://model:8080
+      SCROLLFLOW_AI_KEY: ${SCROLLFLOW_AI_KEY:?required}
+    volumes:
+      - scrollflow_data:/app/data
+    init: true
+    shm_size: 192m
+    cpus: 1
+    mem_limit: 1400m
+    networks: [private,edge]
+    labels:
+      traefik.enable: "true"
+      traefik.docker.network: n8n_default
+      traefik.http.routers.scrollflow.rule: Host(`scrollflow.srv1871828.hstgr.cloud`)
+      traefik.http.routers.scrollflow.entrypoints: websecure
+      traefik.http.routers.scrollflow.tls.certresolver: mytlschallenge
+      traefik.http.services.scrollflow.loadbalancer.server.port: "3000"
+      traefik.http.routers.scrollflow.middlewares: scrollflow-limit
+      traefik.http.middlewares.scrollflow-limit.ratelimit.average: "15"
+      traefik.http.middlewares.scrollflow-limit.ratelimit.burst: "80"
+networks:
+  private:
+    internal: true
+  edge:
+    external: true
+    name: n8n_default
+volumes:
+  scrollflow_data:

@@ -1,5 +1,6 @@
 "use client";
 
+import {Studio} from "./Studio";
 import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { TEMPLATES } from "@/data/catalog";
@@ -371,6 +372,7 @@ export function WebsiteBuilderClient() {
 
   return (
     <div style={{ display: "grid", gap: 16 }}>
+      <Studio project={project} apply={next=>{commitProject(next);setSelectedId(next.sections[0]?.id||"");setLeftTab("sections")}}/>
       {/* Top Action Bar */}
       <div
         className="glass"

@@ -16,6 +16,9 @@ ENV NEXT_TELEMETRY_DISABLED=1
 RUN npm run build
 
 FROM base AS runner
+RUN apk add --no-cache chromium font-noto
+ENV CHROMIUM_PATH=/usr/bin/chromium-browser
+ENV HOME=/home/nextjs
 ENV NODE_ENV=production
 ENV NEXT_TELEMETRY_DISABLED=1
 ENV PORT=3000
@@ -30,6 +33,9 @@ COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
 # Runtime verbatim prompts & skill docs read from src/data/*
 COPY --from=builder --chown=nextjs:nodejs /app/src/data ./src/data
 
+COPY --from=builder /app/node_modules/playwright-core ./node_modules/playwright-core
+COPY --from=builder /app/node_modules/fflate ./node_modules/fflate
+COPY studio-runtime ./studio-runtime
 RUN mkdir -p /app/data && chown nextjs:nodejs /app/data
 
 USER nextjs

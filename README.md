@@ -94,3 +94,28 @@ This app uses Next.js App Router with atomic JSON persistence in `./data/scrollf
 
 - **Cinematic Scroll** (`src/data/cinematic-scroll/`, `public/cinematic-scroll/`): MIT — [Motionsites-AI/cinematic-scroll](https://github.com/Motionsites-AI/cinematic-scroll)
 - **Walk-In Skill** (`src/data/walk-in/`, `public/walk-in/`): MIT — [Motionsites-AI/walk-in-skill](https://github.com/Motionsites-AI/walk-in-skill)
+## Local AI studio on Windows
+
+Run `pwsh -File ./start-ai.ps1` from the repository after installing dependencies. Open http://127.0.0.1:3141/builder. The launcher starts a dedicated llama.cpp process on loopback port 18479 with an ephemeral API key. Stop the launcher with Ctrl+C to shut it down. The default model directory is D:/Crawlix-LocalAI. Override with -ModelRoot pointing to a folder containing bin/llama-server.exe and models/Qwen3-4B-Instruct-2507-Q4_K_M.gguf. Model files are external.
+
+Choose New site and describe the name, customers, offer, style and email. Each new site replaces the current canvas and is autosaved locally. Download important work first. The editor switches to Edit current after generation. Ask for a specific headline, palette, layout, services or FAQ revision. Undo restores the previous project. Review every claim and test links before publishing. The local model can invent details. Generation starts a local preview only. Nothing is published externally.
+
+Generation uses a fixed local endpoint and structured fields. It does not execute model-generated code. Hosted builds use the dedicated model service in compose.hostinger.yaml. Keep this development server private. Generated HTML may still request external fonts or user-specified images.
+
+
+### Local site packages
+
+Use Node 22.14+ with desktop Chrome and install dev dependencies. Run `npm run studio`. Enter a brief, then optionally add a separate line like `Products: Bread ₹120, Cake ₹500`. Include up to 24 comma-separated items priced in whole INR. To revise a site, try `Hide about page; use grid layout; Products: Cake ₹550`. The page switches support Services, About, FAQ and Shop. Restore a hidden page with `Show about page`. AI copy changes are probabilistic. Check prices, promises and contact details.
+
+Each successful generation or revision creates a new two-hour loopback preview, SQLite file, screenshots and ZIP in `data/sites/<id>`. Builds do not share records. Manual canvas edits require Build & test current site. The multipage package is a separate renderer for the site's hero, services, story, FAQs, contact and optional products. Its layout differs from the one-page canvas. Single-page HTML and TSX exports do not include this backend.
+
+The site ZIP excludes records. Extract it and run `node server.mjs` or double-click start.cmd. Visit http://127.0.0.1:8080 and use `node records.mjs` to inspect saved inquiries and unpaid orders. For Docker use `docker compose up --build` from the extracted folder. External deployment requires TLS, a public origin, operational backups, abuse prevention and review. The exported server supports optional Razorpay payment links using merchant-provided server environment variables RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET. Confirm actual payments in Razorpay before fulfillment. No email relay is configured. The local records directory contains private information. Don't publish or commit it.
+
+Run `node studio-runtime/check-layouts.mjs` for fast compiler checks. With the studio running, use `npm run test:studio` to drive Chrome through generation and edits, unpack a ZIP into an isolated test folder, submit fictional records, reject bad quantities, restart the server and check SQLite. The test requires the local model. Chrome screenshots check rendering and horizontal overflow at 390, 768 and 1440px. The automatic repair is scoped to horizontal overflow. The generated OBJ, PNG and looping silent WebM are procedural, not stock photography.
+
+
+## Hosted studio
+
+Use compose.hostinger.yaml with SCROLLFLOW_IMAGE pinned to the GitHub Actions commit image, a random SCROLLFLOW_AI_KEY in the server environment and models/qwen.gguf (Qwen2.5-1.5B-Instruct Q4_K_M, SHA256 6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e). Never commit model files, runtime data or keys. The model runs on a private Docker network. The web service uses the existing Traefik edge network and HTTPS hostname. The data volume must be writable by UID 1001. Hosted preview links and downloads expire after two hours. Files and test records persist on the server until separately removed. Avoid submitting private data to previews. The server refuses builds below 2 GiB free.
+
+Run node studio-runtime/release-test.mjs <llama-server-path> <gguf-path> after npm run build to exercise the same-origin production preview and standalone project export locally. The automated payment test uses an injected fixture. Real merchant payments are never initiated by this test suite.

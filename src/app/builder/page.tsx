@@ -16,10 +16,10 @@ export default function BuilderPage() {
           <div style={{ maxWidth: 740, marginBottom: 28 }}>
             <div className="st-eyebrow">In-Website Studio</div>
             <h1 className="st-section-title" style={{ marginTop: 10 }}>
-              Create a new website <span className="text-tide">right here.</span>
+              Describe your website. <span className="text-tide">Refine it live.</span>
             </h1>
             <p className="st-lead" style={{ marginTop: 12 }}>
-              Start from a preset, blank canvas, or any of the {TEMPLATES.length} ScrollFlow
+              Generate a multipage site with Qwen or choose from {TEMPLATES.length} ScrollFlow
               templates. Add sections, edit copy and colors live, save your
               project, and download a launch-ready <code>index.html</code> or{" "}
               <code>.tsx</code> file.

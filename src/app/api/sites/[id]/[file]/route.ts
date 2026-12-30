@@ -1,0 +1,92 @@
+import path from "node:path";
+import { readFile, stat } from "node:fs/promises";
+import { DatabaseSync } from "node:sqlite";
+import { studioAllowed, takeSlot } from "@/lib/studioAccess";
+type Ctx = { params: Promise<{ id: string; file: string }> };
+const types: Record<string, string> = {
+  html: "text/html; charset=utf-8",
+  css: "text/css",
+  js: "text/javascript",
+  png: "image/png",
+  obj: "text/plain",
+  webm: "video/webm",
+};
+async function handle(req: Request, ctx: Ctx) {
+  const { id, file } = await ctx.params;
+  const reject = (status = 404) => new Response(null, { status });
+  if (!studioAllowed(req) || !/^[-a-f0-9]{36}$/.test(id)) return reject();
+  const dir = path.join(process.cwd(), "data", "sites", id);
+  try {
+    if (
+      Date.now() - (await stat(path.join(dir, "report.json"))).mtimeMs >
+      7200000
+    )
+      return reject(410);
+    if (req.method === "GET") {
+      if (!/^[a-z0-9-]+\.(html|js|css|png|webm|obj)$/.test(file))
+        return reject();
+      const data = await readFile(path.join(dir, "public", file));
+      return new Response(new Uint8Array(data), {
+        headers: {
+          "Content-Type": types[file.split(".")[1]],
+          "Content-Security-Policy":
+            "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self'; media-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'",
+          "Cache-Control": "private, no-store",
+          "X-Robots-Tag": "noindex, nofollow",
+        },
+      });
+    }
+    if (
+      !["contact", "order"].includes(file) ||
+      req.headers.get("content-type") !== "application/json" ||
+      Number(req.headers.get("content-length")) > 8000
+    )
+      return reject(400);
+    if (!takeSlot("forms", 30)) return reject(429);
+    const { email, details, cart } = await req.json();
+    if (
+      typeof email !== "string" ||
+      email.length > 200 ||
+      !/^\S+@\S+\.\S+$/.test(email)
+    )
+      return reject(400);
+    let total = 0,
+      record = details;
+    if (file === "order") {
+      const products = JSON.parse(
+        await readFile(path.join(dir, "products.json"), "utf8"),
+      );
+      if (
+        !Array.isArray(cart) ||
+        cart.length !== products.length ||
+        !cart.some(Boolean) ||
+        cart.some((n) => !Number.isInteger(n) || n < 0 || n > 99)
+      )
+        return reject(400);
+      record = JSON.stringify(
+        products.map((item: { price: number }, i: number) => {
+          total += item.price * cart[i];
+          return { ...item, qty: cart[i] };
+        }),
+      );
+    } else if (
+      typeof record !== "string" ||
+      !record.trim() ||
+      record.length > 2000
+    )
+      return reject(400);
+    const db = new DatabaseSync(path.join(dir, "records", "site.sqlite"));
+    const receipt = crypto.randomUUID();
+    try {
+      db.prepare(
+        "INSERT INTO requests(id,kind,email,details,total) VALUES (?,?,?,?,?)",
+      ).run(receipt, file, email, record, total);
+    } finally {
+      db.close();
+    }
+    return Response.json({ id: receipt, total }, { status: 201 });
+  } catch {
+    return reject(req.method === "GET" ? 404 : 400);
+  }
+}
+export { handle as GET, handle as POST };

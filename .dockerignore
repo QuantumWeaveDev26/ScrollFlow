@@ -6,3 +6,7 @@ data
 *.log
 .env*.local
 README.md
+
+.env
+models
+*.gguf

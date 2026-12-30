@@ -1,0 +1,129 @@
+import { studioAllowed, takeSlot } from "@/lib/studioAccess";
+const fields =
+  "name, layout (orbit for animated tech, editorial for elegant, grid for stores, center for minimal), label (short eyebrow), headline, intro, button, services (section title), service1, detail1, service2, detail2, service3, detail3, aboutTitle, story, question1, answer1, question2, answer2, closing, palette (integer: 0 dark mint, 1 amber, 2 green, 3 violet, 4 white), accent (optional hex color)";
+const keys =
+  "name layout label headline intro button services service1 detail1 service2 detail2 service3 detail3 aboutTitle story question1 answer1 question2 answer2 closing palette accent".split(
+    " ",
+  );
+const properties = Object.fromEntries(
+  keys.map((key) => [
+    key,
+    key === "palette"
+      ? { type: "integer", enum: [0, 1, 2, 3, 4] }
+      : key === "layout"
+        ? { type: "string", enum: ["orbit", "grid", "center", "editorial"] }
+        : { type: "string" },
+  ]),
+);
+export async function POST(req: Request) {
+  const key = process.env.SCROLLFLOW_AI_KEY;
+  const fail = (error: string, status: number) =>
+    Response.json({ error }, { status });
+  if (!key) return fail("Start the local AI studio using start-ai.ps1.", 503);
+  if (!studioAllowed(req)) return fail("Unrecognized studio origin.", 403);
+  if (!takeSlot("ai", 12))
+    return fail("Generation limit reached. Retry in a minute.", 429);
+  if (Number(req.headers.get("content-length")) > 32000)
+    return fail("Brief is too long.", 413);
+  const raw = await req.text();
+  if (raw.length > 16000) return fail("Shorten the brief or project.", 413);
+  const input = await Promise.resolve()
+    .then(() => JSON.parse(raw))
+    .catch(() => null);
+  if (
+    typeof input?.prompt !== "string" ||
+    !input.prompt.trim() ||
+    input.prompt.length > 2000
+  )
+    return fail("Enter a brief up to 2000 characters.", 400);
+  const edit = !!input.current;
+  if (
+    edit &&
+    input.prompt
+      .trim()
+      .split(/[;\n]+/)
+      .every((line: string) =>
+        /^(?:(?:products|prices|menu|shop)\s*:.*|(?:remove|hide|delete|show|restore|add) (?:the )?(about|faq|shop|services)(?: page)?\.?|(?:use )?(?:grid|orbit|editorial|center) layout)$/i.test(
+          line.trim(),
+        ),
+      )
+  )
+    return Response.json({ plan: {} });
+  const exact =
+    edit &&
+    input.prompt
+      .trim()
+      .match(
+        /^(?:change|set|update) (?:only )?(?:the )?(?:hero )?headline to (?:exactly )?(.{1,120})$/i,
+      );
+  if (exact)
+    return Response.json({
+      plan: { headline: exact[1].replace(/^["“]|["”]$/g, "") },
+    });
+  const system =
+    "You design compelling multi-page websites. Return only one flat JSON object. Allowed fields: " +
+    fields +
+    ". All values are strings except palette. No HTML. Use concrete, concise copy in the requested language. Never invent reviews, metrics, prices, dates, delivery timelines, guarantees, availability or contact details. Answer FAQs using only supplied facts. " +
+    (edit
+      ? "Return ONLY changed fields. Preserve everything else. For service or FAQ edits return the complete group."
+      : "Write ALL required fields. Keep headline under 9 words, story under 50 words and other values under 22 words. Use distinct, specific service names.");
+  try {
+    const signal = AbortSignal.any([req.signal, AbortSignal.timeout(180000)]);
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const res = await fetch(
+        (process.env.STUDIO_MODEL_URL || "http://127.0.0.1:18479") +
+          "/v1/chat/completions",
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: "Bearer " + key,
+          },
+          signal,
+          body: JSON.stringify({
+            model: "local",
+            temperature: attempt ? 0.2 : 0.55,
+            max_tokens: 1300,
+            response_format: {
+              type: "json_object",
+              schema: {
+                type: "object",
+                properties,
+                required: edit ? [] : keys.slice(0, -1),
+                additionalProperties: false,
+              },
+            },
+            messages: [
+              { role: "system", content: system },
+              { role: "user", content: raw },
+            ],
+          }),
+        },
+      );
+      if (!res.ok)
+        return fail(
+          "Model busy or project too large. Try a shorter brief.",
+          503,
+        );
+      const content = (await res.json()).choices[0].message.content;
+      try {
+        const plan = JSON.parse(content);
+        if (
+          plan &&
+          Object.keys(plan).length &&
+          (edit ||
+            ["name", "headline", "intro", "service1"].every(
+              (k) => typeof plan[k] === "string" && plan[k].trim(),
+            ))
+        )
+          return Response.json({ plan });
+      } catch {}
+    }
+    return fail("The model produced an incomplete design. Try again.", 422);
+  } catch {
+    return fail(
+      "Generation timed out or the model is offline. Retry shortly.",
+      503,
+    );
+  }
+}
