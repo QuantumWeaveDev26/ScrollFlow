@@ -1,5 +1,7 @@
+import { readOriginal } from "@/lib/readOriginal";
+import { originalCopy, renderOriginal } from "@/lib/original";
 import { getTemplateBySlug } from "@/data/catalog";
-import { templateSite, defaults } from "@/lib/templateSite";
+import { templateSite } from "@/lib/templateSite";
 import { studioAllowed, takeSlot } from "@/lib/studioAccess";
 import { owner, registry } from "@/lib/releases";
 import { mkdir, writeFile } from "node:fs/promises";
@@ -24,30 +26,39 @@ export async function POST(req: Request) {
     .catch(() => null);
   const item =
     typeof input?.slug === "string" ? getTemplateBySlug(input.slug) : null;
+  const source = item ? await readOriginal(item) : undefined;
   const copy = input?.copy;
   if (
     !item ||
     !copy ||
-    !Object.keys(defaults(item)).every(
-      (k) => (k === "showFilm" && copy[k] === undefined) || (typeof copy[k] === "string" && copy[k].length <= 1800),
+    !Object.keys(originalCopy(item, source)).every(
+      (k) => typeof copy[k] === "string" && copy[k].length <= 1800,
     ) ||
     !copy.headline.trim() ||
     !copy.brandTitle.trim()
   )
     return fail("Check your brand, headline and text lengths.", 400);
   if (
-    !/^[^\s@?]+@[^\s@?]+\.[^\s@?]+$/.test(copy.contactEmail) ||
-    copy.contactEmail === "hello@yourbrand.com"
+    !source &&
+    (!/^[^\s@?]+@[^\s@?]+\.[^\s@?]+$/.test(copy.contactEmail) ||
+      copy.contactEmail === "hello@yourbrand.com")
   )
     return fail("Enter your own contact email before publishing.", 400);
-  const html = templateSite(item, copy);
+  const html = source
+    ? renderOriginal(item, source, copy)
+    : templateSite(item, copy);
   const id = crypto.randomUUID();
   const dir = path.join(process.cwd(), "data", "sites", id);
   await mkdir(path.join(dir, "public"), { recursive: true });
   await writeFile(path.join(dir, "public", "index.html"), html);
   await writeFile(
     path.join(dir, "report.json"),
-    JSON.stringify({ id, template: item.slug, names: ["index"] }),
+    JSON.stringify({
+      id,
+      original: !!source,
+      template: item.slug,
+      names: ["index"],
+    }),
   );
   registry((db) =>
     db

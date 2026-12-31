@@ -4,7 +4,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { register } from "./release-flow.mjs";
 const browser = await chromium.launch({
   channel: "chrome",
-  args: ["--disable-gpu"],
+  args: ["--enable-unsafe-swiftshader"],
 });
 const base = process.env.TEST_ORIGIN || "http://127.0.0.1:3142";
 const p = await browser.newPage();
@@ -33,11 +33,6 @@ try {
   const frame = p.locator('iframe[title="Editable website"]');
   await frame.waitFor();
   assert.equal(initial, await frame.getAttribute("srcdoc"));
-  assert(initial.includes("/previews/sprig.mp4"));
-  const film = p.getByRole("checkbox", {name: /Include template video/});
-  await film.uncheck();
-  assert(!(await frame.getAttribute("srcdoc")).includes("<video"));
-  await film.check();
   await p
     .getByLabel("Write with AI")
     .fill(
@@ -94,9 +89,6 @@ try {
   const live = await browser.newPage();
   await live.goto(base + "/api/sites/" + site + "/index.html");
   assert.equal(await live.locator("h1").innerText(), title);
-  await live.locator("#film video").scrollIntoViewIfNeeded();
-  await live.waitForFunction(() => document.querySelector("video")?.currentTime > 0.2);
-  console.log("Published template video plays");
   assert.equal(
     await live.locator("main").evaluate((el) => getComputedStyle(el).display),
     "grid",
@@ -174,8 +166,20 @@ try {
         .first()
         .click();
       const f = p.frameLocator('iframe[title="' + name + ' live demo"]');
-      await f.locator("main").waitFor()
-      await f.locator("body").evaluate(el=>el.ownerDocument.readyState==="complete"||new Promise(resolve=>el.ownerDocument.defaultView.addEventListener("load",()=>resolve(true),{once:true})))
+      await f.locator("main").waitFor();
+      await f
+        .locator("body")
+        .evaluate(
+          (el) =>
+            el.ownerDocument.readyState === "complete" ||
+            new Promise((resolve) =>
+              el.ownerDocument.defaultView.addEventListener(
+                "load",
+                () => resolve(true),
+                { once: true },
+              ),
+            ),
+        );
       if (name === "Tell") {
         await f.locator("select").selectOption({ index: 1 });
         assert.equal(await f.locator("strong").first().innerText(), "$96,170");
@@ -186,7 +190,7 @@ try {
       }
       if (name === "Couloir") {
         await f.locator("button").last().press("Enter");
-        await f.getByRole("heading",{name:"New navigation"}).waitFor();
+        await f.getByRole("heading", { name: "New navigation" }).waitFor();
         assert.equal(await f.locator("h2").innerText(), "New navigation");
       }
       if (name === "Bento Capabilities") await f.locator("button").click();
@@ -201,19 +205,50 @@ try {
     }
   }
   await go("/templates/hot-sauce");
-  await btn("Edit original MotionSites design ↗").click();
-  await p
-    .getByLabel(/Headline ·/)
-    .first()
-    .fill("Nova");
-  await btn("Update original preview").click();
+  await p.waitForLoadState("load");
+  await p.getByLabel("Hero headline").fill("Nova");
+  const original = await frame.getAttribute("srcdoc");
   assert(
-    (
-      await p
-        .locator('iframe[title="Original template preview"]')
-        .getAttribute("srcdoc")
-    ).includes("Nova"),
+    original.includes("Nova") &&
+      original.includes('word:"NOVA"') &&
+      original.includes("THREE.WebGLRenderer"),
   );
+  assert(!original.includes("/previews/"));
+  await btn("Prepare for publishing").click();
+  await p.getByText(/Build saved/).waitFor();
+  const built = await p.request.get(base + "/api/releases");
+  const build = (await built.json()).builds.find((b) => b.name === "HELIO");
+  assert(build);
+  const published = await p.request.post(base + "/api/releases", {
+    headers: { Origin: base },
+    data: { action: "publish", site, build: build.id },
+  });
+  assert(published.ok());
+  const scene = await browser.newPage();
+  scene.on("pageerror", (err) => console.log(err.message.slice(0, 200)));
+  scene.on("console", (m) => {
+    if (m.type() === "error") console.log(m.text().slice(0, 190));
+  });
+  const response = await scene.goto(
+    base + "/api/sites/" + site + "/index.html",
+  );
+  assert.equal(await response.text(), original);
+  await scene.waitForFunction(() => document.querySelector("#gl")?.width > 300);
+  await scene.waitForTimeout(3000);
+  console.log(
+    "scene",
+    await scene.evaluate(() => [
+      document.title,
+      document.body.scrollHeight,
+      document.querySelector("#gl").width,
+    ]),
+  );
+  await scene.screenshot({ path: "data/scene-before.jpg" });
+  await scene.mouse.wheel(0, 850);
+  await scene.waitForTimeout(2000);
+  await scene.screenshot({ path: "data/scene-after.jpg" });
+  assert(await scene.evaluate(() => scrollY > 0));
+  await scene.close();
   assert.deepEqual(errors, []);
   console.log("PASS original source edit");
   writeFileSync("data/template-sample.html", html);

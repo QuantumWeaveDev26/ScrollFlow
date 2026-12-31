@@ -1,10 +1,15 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import type { CatalogItem } from "@/data/catalog";
-import { defaults, templateSite, type Copy } from "@/lib/templateSite";
+import { templateSite, type Copy } from "@/lib/templateSite";
 import { useAuth } from "./AuthProvider";
 import { Releases } from "./Releases";
-import { SourceEditor } from "./SourceEditor";
+import {
+  bindings,
+  originalCopy,
+  renderOriginal,
+  type Original,
+} from "@/lib/original";
 
 const labels: Copy = {
   brandTitle: "Brand name",
@@ -30,12 +35,14 @@ import { mergeCopy, inspectLayout } from "@/lib/autoDraft";
 export function TemplateDetailActions({
   item,
   verbatimPrompt,
+  source,
 }: {
   item: CatalogItem;
+  source?: Original;
   verbatimPrompt?: string | null;
 }) {
   const { favorites, toggleFavorite } = useAuth();
-  const [copy, setCopy] = useState(() => defaults(item));
+  const [copy, setCopy] = useState(() => originalCopy(item, source));
   const [locked, keep] = useState<string[]>([]);
   const [before, remember] = useState<Copy>();
   const [brief, write] = useState("");
@@ -43,6 +50,7 @@ export function TemplateDetailActions({
   const [busy, lock] = useState(false);
   const [mobile, size] = useState(false);
   const [latest, release] = useState<string>();
+  const [expanded, expand] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const id = new URLSearchParams(location.search).get("edit");
@@ -55,15 +63,17 @@ export function TemplateDetailActions({
             sessionStorage.getItem("sf-draft:" + key) || "null",
           );
           if (draft?.slug !== item.slug) throw Error();
-          setCopy(draft.copy);
+          setCopy({ ...originalCopy(item, source), ...draft.copy });
           write(draft.brief);
           keep(draft.locked);
           notify(
-            "Selected " +
-              item.title +
-              " after checking " +
-              draft.checked +
-              " layout(s) at three widths. Review the copy before publishing.",
+            source
+              ? "Original motion loaded. Review the text and scroll through the scene before publishing."
+              : "Selected " +
+                  item.title +
+                  " after checking " +
+                  draft.checked +
+                  " layout(s) at three widths. Review the copy before publishing.",
           );
         } catch {
           notify(
@@ -79,7 +89,7 @@ export function TemplateDetailActions({
       .then(({ edit }) => {
         if (stopped || !edit || edit.templateSlug !== item.slug) return;
         const saved = edit.templateCopy || edit;
-        const content = defaults(item);
+        const content = originalCopy(item, source);
         for (const key of Object.keys(content))
           if (typeof saved[key] === "string") content[key] = saved[key];
         setCopy(content);
@@ -90,8 +100,10 @@ export function TemplateDetailActions({
     return () => {
       stopped = true;
     };
-  }, [item]);
-  const html = templateSite(item, copy);
+  }, [item, source]);
+  const html = source
+    ? renderOriginal(item, source, copy)
+    : templateSite(item, copy);
   const tsx =
     'export default function Website(){return <iframe title="Website" style={{display:"block",width:"100%",height:"100dvh",border:0}} srcDoc={' +
     JSON.stringify(html) +
@@ -119,7 +131,7 @@ export function TemplateDetailActions({
       action === "ai" ? "Writing copy for " + item.title + "…" : "Saving…",
     );
     try {
-      if (action === "build") await inspectLayout(html);
+      if (!source && action === "build") await inspectLayout(html);
       const endpoint =
         action === "ai"
           ? "studio"
@@ -147,7 +159,7 @@ export function TemplateDetailActions({
       if (!r.ok) throw Error(data.error || "Please try again.");
       if (action === "ai") {
         const next = mergeCopy(copy, data.plan, locked);
-        await inspectLayout(templateSite(item, next));
+        if (!source) await inspectLayout(templateSite(item, next));
         remember(copy);
         setCopy(next);
         notify("Copy updated. Review the wording before publishing.");
@@ -168,7 +180,7 @@ export function TemplateDetailActions({
       lock(false);
     }
   }
-  function field(key: string) {
+  function field(key: string, caption?: string | number) {
     const attrs = {
       value: copy[key],
       maxLength: 1800,
@@ -182,7 +194,7 @@ export function TemplateDetailActions({
     };
     return (
       <label key={key}>
-        {labels[key]}
+        {typeof caption === "string" ? caption : labels[key]}
         {key === "subtitle" || key.startsWith("detail") ? (
           <textarea
             {...attrs}
@@ -207,7 +219,9 @@ export function TemplateDetailActions({
   const frame = (full = false) => (
     <iframe
       title={full ? "Full website" : "Editable website"}
-      sandbox="allow-popups allow-popups-to-escape-sandbox"
+      sandbox={
+        source ? "allow-scripts" : "allow-popups allow-popups-to-escape-sandbox"
+      }
       style={{
         width: mobile ? "min(100%,390px)" : "100%",
         display: "block",
@@ -222,10 +236,10 @@ export function TemplateDetailActions({
   );
   return (
     <div style={{ marginTop: 20 }}>
-      {item.githubUrl && !item.isCinematic && <SourceEditor slug={item.slug} />}
       <div className="template-tools" style={{ marginTop: 18 }}>
         <strong style={{ marginRight: "auto" }}>
-          {item.title} · Editable layout
+          {item.title} ·{" "}
+          {source ? "Original interactive design" : "Adapted layout"}
         </strong>
         <button
           className="btn-secondary btn-sm"
@@ -295,29 +309,38 @@ export function TemplateDetailActions({
               </button>
             )}
           </div>
-          {item.videoUrl && (
-            <label>
-              <input type="checkbox" checked={copy.showFilm !== "no"}
-                onChange={e => setCopy({ ...copy, showFilm: e.target.checked ? "yes" : "no" })} />
-              {" "}Include template video
-              <small style={{display:"block"}}>The original text inside the video stays visible.</small>
-            </label>
+          {source ? (
+            <>
+              <small>
+                Some labels are drawn by scripts or baked into artwork. Check
+                the live preview. External assets require internet access.
+              </small>
+              {bindings(item, source).map((key, i) =>
+                field(
+                  key,
+                  labels[key] || source.fields[i][0] + " · " + (i + 1),
+                ),
+              )}
+            </>
+          ) : (
+            <>
+              {Object.keys(labels).slice(0, 7).map(field)}
+              <details>
+                <summary style={{ cursor: "pointer" }}>
+                  Highlights & closing text
+                </summary>
+                <div className="template-fields">
+                  {Object.keys(labels).slice(7, 15).map(field)}
+                </div>
+              </details>
+              <details>
+                <summary style={{ cursor: "pointer" }}>Optional colors</summary>
+                <div className="template-fields">
+                  {Object.keys(labels).slice(15).map(field)}
+                </div>
+              </details>
+            </>
           )}
-          {Object.keys(labels).slice(0, 7).map(field)}
-          <details>
-            <summary style={{ cursor: "pointer" }}>
-              Highlights & closing text
-            </summary>
-            <div className="template-fields">
-              {Object.keys(labels).slice(7, 15).map(field)}
-            </div>
-          </details>
-          <details>
-            <summary style={{ cursor: "pointer" }}>Optional colors</summary>
-            <div className="template-fields">
-              {Object.keys(labels).slice(15).map(field)}
-            </div>
-          </details>
           <button className="btn-primary" onClick={() => perform("build")}>
             Prepare for publishing
           </button>
@@ -339,7 +362,10 @@ export function TemplateDetailActions({
             ))}
             <button
               className="btn-secondary btn-sm"
-              onClick={() => dialog.current?.showModal()}
+              onClick={() => {
+                expand(true);
+                dialog.current?.showModal();
+              }}
             >
               Fullscreen ↗
             </button>
@@ -360,6 +386,7 @@ export function TemplateDetailActions({
       </div>
       <dialog
         ref={dialog}
+        onClose={() => expand(false)}
         style={{
           background: "#10151c",
           border: 0,
@@ -375,7 +402,7 @@ export function TemplateDetailActions({
         >
           Close preview
         </button>
-        {frame(true)}
+        {expanded && frame(true)}
       </dialog>
       <div className="template-tools" style={{ marginTop: 24 }}>
         <button

@@ -551,7 +551,7 @@ export function PreviewArtwork({
   const [videoFailed, setVideoFailed] = useState(false);
 
   const demo=demoHtml(item.slug)
-  if(!reference && (demo||item.kind==="templates"))return <MiniSite title={item.title} html={demo||templateSite(item)} />
+  if(!reference && (demo||(item.kind==="templates" && !(item.githubUrl && !item.isCinematic))))return <MiniSite title={item.title} html={demo||templateSite(item)} />
   // Shaders always shine best with live procedural canvas (or R2 poster if loaded & static)
   if (item.kind === "shaders" && (animate || !item.posterUrl || posterFailed)) {
     return <ShaderCanvas item={item} animate={animate} />;

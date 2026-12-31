@@ -15,10 +15,10 @@ export default function TemplatesPage() {
       <CatalogSection
         eyebrow={`${LIBRARY_COUNTS.templates} Templates in the library`}
         title="All website templates"
-        description="Choose an editable layout. Replace the text by hand or with AI and export the same design."
+        description="Choose Original motion for templates with working animation source. Adapted layouts use separate artwork."
         kind="templates"
         items={TEMPLATES}
-        categories={CATEGORY_FILTERS.templates}
+        categories={["Original motion", ...CATEGORY_FILTERS.templates]}
         showSort
         showSearch
         showStudioCard

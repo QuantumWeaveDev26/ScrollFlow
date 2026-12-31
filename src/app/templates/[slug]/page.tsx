@@ -1,3 +1,4 @@
+import { readOriginal } from "@/lib/readOriginal";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { SiteShell } from "@/components/SiteShell";
@@ -34,6 +35,7 @@ export default async function TemplateDetailPage({
   const { slug } = await params;
   const item = getTemplateBySlug(slug);
   if (!item) notFound();
+  const source = await readOriginal(item);
 
   const verbatimPrompt = item.isWalkIn
     ? readWalkInPrompt(item.slug)
@@ -88,7 +90,7 @@ export default async function TemplateDetailPage({
               </span>
             </div>
             <h1 className="st-section-title">{item.title}</h1>
-            <p className="st-lead" style={{ marginTop: 14 }}>Customize the gallery layout below. Original media is shown separately for reference.</p>
+            <p className="st-lead" style={{ marginTop: 14 }}>{source ? "Original interactive design · Edit the text while keeping the original motion and assets." : "Adapted layout · Original animation source unavailable. The reference is not included in your website."}</p>
           </div>
 
           <details style={{marginTop:16}}>
@@ -97,7 +99,7 @@ export default async function TemplateDetailPage({
           </details>
           <div id="edit" style={{scrollMarginTop:100}}/>
           {/* Prompt, Live Template Editor & Download Actions */}
-          <TemplateDetailActions item={item} verbatimPrompt={verbatimPrompt} />
+          <TemplateDetailActions source={source} item={item} verbatimPrompt={verbatimPrompt} />
 
           {/* Stack Tags */}
           <div style={{ marginTop: 32 }}>

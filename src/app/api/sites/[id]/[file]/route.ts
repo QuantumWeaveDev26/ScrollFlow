@@ -32,6 +32,7 @@ async function handle(req: Request, ctx: Ctx) {
       if (!/^[a-z0-9-]+\.(html|js|css|png|webm|obj)$/.test(file))
         return reject();
       const data = await readFile(path.join(dir, "public", file));
+      const original = file==="index.html" && JSON.parse(await readFile(path.join(dir,"report.json"),"utf8")).original===true;
       const style =
         file === "index.html"
           ? data.toString().match(/<style>([\s\S]*?)<\/style>/)?.[1]
@@ -45,9 +46,11 @@ async function handle(req: Request, ctx: Ctx) {
         headers: {
           "Content-Type": types[file.split(".")[1]],
           "Content-Security-Policy":
+            original ?
+            "sandbox allow-scripts; default-src 'none'; script-src 'unsafe-inline' blob: https://cdn.jsdelivr.net https://unpkg.com https://www.gstatic.com; worker-src blob:; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src data: https://fonts.gstatic.com https://raw.githubusercontent.com; connect-src data: blob: https://raw.githubusercontent.com https://cdn.jsdelivr.net https://unpkg.com https://www.gstatic.com; img-src data: blob: https://raw.githubusercontent.com; media-src blob: https://raw.githubusercontent.com; frame-ancestors 'none'; base-uri 'none'; form-action 'none'" :
             "default-src 'none'; script-src 'self'; style-src 'self'" +
             stylePolicy +
-            "; connect-src 'self'; img-src 'self'; media-src 'self' https://pub-1e5b4001b36b47e28e6a2fb775966a79.r2.dev/previews/; base-uri 'none'; frame-ancestors 'none'; form-action 'self'",
+            "; connect-src 'self'; img-src 'self'; media-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'",
           "Cache-Control": "private, no-store",
           "X-Robots-Tag": live ? "index, follow" : "noindex, nofollow",
         },
