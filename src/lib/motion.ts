@@ -1357,6 +1357,897 @@ export const controller = String.raw`(() => {
     default:
       throw Error("Unknown motion scene " + tag);
   }
+  // Keep new detail meshes in the same local space as the original model.
+  function curve(points, width, color) {
+    return mesh(
+      new T.TubeGeometry(
+        new T.CatmullRomCurve3(points.map((v) => new T.Vector3(...v))),
+        40,
+        width,
+        6,
+        false,
+      ),
+      color,
+      0,
+      0,
+      0,
+    );
+  }
+  function fade(p, start, end) {
+    const k = Math.max(0, Math.min(1, (p - start) / (end - start)));
+    return k * k * (3 - 2 * k);
+  }
+  function flecks(count, color, place) {
+    const set = new T.InstancedMesh(
+      new T.IcosahedronGeometry(1, 0),
+      mat(color),
+      count,
+    );
+    const o = new T.Object3D();
+    repeat(count, (i, a) => {
+      place(o, i, a);
+      o.updateMatrix();
+      set.setMatrixAt(i, o.matrix);
+    });
+    parent.add(set);
+    return set;
+  }
+  const steel = polished("#959fa7", 0.86);
+  const brass = polished("#996531", 0.57);
+  const glass = polished("#203641", 0.47);
+  const front = parent;
+  switch (tag) {
+    case "windrose": {
+      const gear = parts(-0.28, -0.54, 0.14, () => {
+        ring(0, 0, 0, 0.29, 0.024, steel);
+        repeat(
+          24,
+          (i, a) =>
+            (box(
+              0.29 * Math.sin(a),
+              0.29 * Math.cos(a),
+              0,
+              0.026,
+              0.057,
+              0.05,
+              dark,
+            ).rotation.z = -a),
+        );
+        repeat(5, (i, a) =>
+          line(
+            [0, 0, 0],
+            [0.265 * Math.cos(a), 0.265 * Math.sin(a), 0],
+            0.026,
+            steel,
+          ),
+        );
+        for (const k of [-1, 1]) {
+          line([0, 0, 0.09 * k], [0, 0.37 * k, 0.09 * k], 0.038, dark);
+          box(0, 0.37 * k, 0.17 * k, 0.18, 0.049, 0.17, dark);
+        }
+      });
+      anim.push((p) => (gear.rotation.z = -p * P * 5));
+      for (const d of [-1, 1]) {
+        ring(d * 1.38, -0.54, 0, 0.94, 0.038, steel);
+        cyl(d * 1.38, -0.54, 0, 0.093, 0.25, dark).rotation.x = P / 2;
+        line(
+          [-1.38, -0.54 + d * 0.105, 0.14],
+          [-0.28, -0.54 + d * 0.29, 0.14],
+          0.015,
+          dark,
+        );
+        curve(
+          [
+            [0.89, 0.82, d * 0.4],
+            [1.16, 0.77, d * 0.48],
+            [1.21, 0.55, d * 0.49],
+            [0.95, 0.46, d * 0.47],
+          ],
+          0.042,
+          dark,
+        );
+      }
+      ring(-1.38, -0.54, 0.14, 0.109, 0.03, steel);
+      break;
+    }
+    case "ora":
+    case "oscilla": {
+      cyl(1.32, 0, 0, 0.18, 0.25, steel).rotation.z = P / 2;
+      ring(0, 0, 0.29, 1.12, 0.028, steel);
+      for (const k of [-1, 1]) {
+        ring(k * 0.48, -0.2, 0.32, 0.27, 0.018, brass);
+        repeat(12, (i, a) =>
+          box(
+            k * 0.48 + 0.21 * Math.cos(a),
+            -0.2 + 0.21 * Math.sin(a),
+            0.325,
+            0.028,
+            0.036,
+            0.02,
+            white,
+          ),
+        );
+        const needle = parts(k * 0.48, -0.2, 0.34, () =>
+          line([0, 0, 0], [0, 0.18, 0], 0.017, white),
+        );
+        anim.push((p) => (needle.rotation.z = -p * tau * k));
+        repeat(6, (i) =>
+          box(0, k * (1.32 + i * 0.21), 0.157, 0.49, 0.17, 0.074, steel),
+        );
+      }
+      for (const k of [-1, 1]) ring(0, 0, -0.24, 1.03 + k * 0.08, 0.023, steel);
+      repeat(8, (i, a) => {
+        const x = 0.77 * Math.sin(a),
+          y = 0.77 * Math.cos(a);
+        ring(x, y, -0.27, 0.09, 0.017, brass);
+      });
+      yaw = 0.95;
+      break;
+    }
+    case "sprig": {
+      const flavors = ["#c03665", "#6443a0", "#f7ac43", "#4b9d66"];
+      const swatches = main.querySelectorAll(".taste");
+      const drop = parts(0, -1.24, 0, () =>
+        repeat(22, (i, a) => {
+          const x = 1.3 + rnd() * 1.25;
+          const m = ball(
+            x * Math.cos(a),
+            0,
+            x * Math.sin(a),
+            0.06,
+            0.02,
+            0.135,
+            i % 3 ? "#659249" : "#bc4466",
+          );
+          anim.push((p, t) => {
+            m.position.y =
+              0.12 * Math.sin(t * 2 + a) + Math.sin(p * P * 3 + i) * 0.08;
+            m.rotation.y = t * 0.31 + a + p * 5;
+          });
+        }),
+      );
+      const print = model.children.find((o) => o.material?.map);
+      const tint = flavors.map((c) => new T.Color(c));
+      const wrap = print.material.map;
+      const orig = wrap.image;
+      const maps = tint.map((color, i) => {
+        if (!i) return wrap;
+        const a = document.createElement("canvas");
+        a.width = orig.width;
+        a.height = orig.height;
+        const g = a.getContext("2d");
+        g.filter = "hue-rotate(" + [0, -84, 64, 155][i] + "deg)";
+        g.drawImage(orig, 0, 0);
+        g.filter = "none";
+        g.fillStyle = flavors[i];
+        g.fillRect(0, 753, 1536, 111);
+        g.fillStyle = white;
+        g.font = "bold italic 55px Georgia";
+        g.textAlign = "center";
+        g.fillText(
+          main.querySelectorAll("article h2")[i - 1].textContent,
+          768,
+          820,
+          420,
+        );
+        const tex = new T.CanvasTexture(a);
+        tex.wrapS = T.RepeatWrapping;
+        tex.offset.x = 0.5;
+        tex.colorSpace = T.SRGBColorSpace;
+        return tex;
+      });
+      const reflected = scene.children
+        .find((o) => o.scale.y < 0)
+        ?.children.find((o) => o.material?.map);
+      let active = -1;
+      anim.push((p, t) => {
+        const i = Math.min(3, Math.floor(p * 3.8));
+        if (active !== i) {
+          active = i;
+          print.material.map = maps[i];
+          if (reflected) reflected.material.map = maps[i];
+          main.style.setProperty("--flavour", flavors[i]);
+          swatches.forEach((b, j) =>
+            b.setAttribute("aria-pressed", String(i === j)),
+          );
+        }
+        const spin = fade((p * 3.8 + 0.13) % 1, 0, 0.26);
+        root.rotation.y = spin * tau + dx + Math.sin(t) * 0.085;
+        root.rotation.z = Math.sin(p * 6 * P) * 0.14;
+        drop.rotation.y = -root.rotation.y * 0.85;
+      });
+      break;
+    }
+    case "aglow": {
+      box(0, -1.9, 0, 4.5, 0.24, 2.1, "#83533c");
+      const bulb = new T.PointLight(0xffbd76, 6, 6);
+      bulb.position.set(0, 0.62, 1.3);
+      model.add(bulb);
+      const shade = model.children.find(
+        (m) => m.material?.emissiveIntensity === 0.53,
+      );
+      anim.push((p) => {
+        bulb.intensity = 2 + 14 * p;
+        if (shade) shade.material.emissiveIntensity = 0.15 + p * 1.4;
+      });
+      yaw = 0.25;
+      break;
+    }
+    case "house": {
+      for (let j = -4; j <= 4; j++)
+        box(j * 0.35, -0.17, 2.02, 0.03, 0.72, 0.05, dark);
+      for (let j = 0; j < 10; j++)
+        box(0, -0.9, 2.05 + j * 0.072, 3.89, 0.11, 0.067, "#916e4e");
+      box(0, -0.97, 2.83, 3.9, 0.14, 0.28, glass);
+      for (const k of [-1, 1]) box(1.51 * k, -0.26, 2, 0.11, 1.12, 0.22, dark);
+      yaw = 0.22;
+      break;
+    }
+    case "rann-mahal":
+    case "saanjh": {
+      for (const x of [-2.06, 0, 2.06]) {
+        line([x, 2.48, 0], [x, 1.58, 0], 0.012, brass);
+        ball(
+          x,
+          1.39,
+          0,
+          0.135,
+          0.22,
+          0.135,
+          new T.MeshStandardMaterial({
+            color: gold,
+            emissive: "#ffb53d",
+            emissiveIntensity: 1.1,
+          }),
+        );
+        ring(x, 1.24, 0, 0.115, 0.018, brass).rotation.x = P / 2;
+        for (const j of [-1, 1])
+          for (let y = 0; y < 3; y++)
+            cyl(
+              x + j * 1.03,
+              -1.75 + y * 0.1,
+              0,
+              0.265 - y * 0.03,
+              0.12,
+              "#bc8556",
+            );
+      }
+      for (let i = 0; i < 3; i++)
+        box(0, 2.19 + i * 0.11, 0, 6.7 + i * 0.16, 0.1, 0.69, "#ad7756");
+      zoom = 0.18;
+      break;
+    }
+    case "moss-island":
+    case "monsoon":
+    case "dyenn": {
+      flecks(1500, "#618034", (o, i, a) => {
+        let r = Math.sqrt(rnd()) * 1.72;
+        if (tag === "moss-island")
+          o.position.set(
+            Math.cos(a) * r,
+            1.03 - r * 0.16 + rnd() * 0.4,
+            Math.sin(a) * r,
+          );
+        else
+          o.position.set(
+            (i % 2 ? 1 : -1) * (1.5 + r * 2),
+            -1.36 + rnd() * 0.5,
+            Math.cos(a) * 2,
+          );
+        o.rotation.set(a, a * 3, a * 5);
+        o.scale.set(0.065, 0.135, 0.075);
+      });
+      if (tag === "dyenn")
+        repeat(14, (i, a) =>
+          blossom(
+            (i % 2 ? 1 : -1) * (1.75 + rnd() * 1.6),
+            -1.22 + rnd() * 0.62,
+            Math.cos(a),
+            i % 3 ? pink : white,
+          ),
+        );
+      break;
+    }
+    case "aurora": {
+      for (const x of [-0.33, 1.09])
+        for (const z of [0.64, 1.36]) {
+          cyl(x, -1.56, z, 0.32, 0.23, dark).rotation.x = P / 2;
+          cyl(x, -1.56, z + 0.13, 0.18, 0.04, steel).rotation.x = P / 2;
+        }
+      box(0.4, -1.76, 0, 9, 0.11, 6, "#a66d3e");
+      box(0.41, -0.56, 1, 1.47, 0.11, 0.94, silver);
+      box(0.41, -0.81, 1.45, 0.09, 0.45, 0.04, silver);
+      box(0.42, -1.19, 1.48, 2, 0.034, 0.022, steel);
+      for (let i = 0; i < 2; i++)
+        ball(1.47, -1.16, 0.72 + i * 0.56, 0.09, 0.06, 0.09, white);
+      yaw = 0.16;
+      break;
+    }
+    case "envoi": {
+      cyl(0, -1.29, 0, 0.91, 1.61, "#ebc5a0", 0.23);
+      for (const k of [-1, 1])
+        ring(0.29 * k, -1.31, 0.53, 0.29, 0.043, red).scale.y = 0.55;
+      ring(0, -1.34, 0, 0.58, 0.07, red).rotation.x = P / 2;
+      repeat(13, (i, a) => {
+        let x = 1.1 * Math.sin(a),
+          y = 0.87 + 0.8 * Math.cos(a);
+        ball(x, y, 0.52, 0.28, 0.31, 0.2, "#991729");
+        repeat(
+          5,
+          (j, t) =>
+            (ball(
+              x + 0.17 * Math.sin(t),
+              y + 0.16 * Math.cos(t),
+              0.69,
+              0.15,
+              0.23,
+              0.09,
+              j % 2 ? "#ca2332" : "#8d1826",
+            ).rotation.z = -t),
+        );
+      });
+      yaw = 0.72;
+      break;
+    }
+    case "etale": {
+      const vial = parts(0, 0, 0.58, () => {
+        ball(0, 0, 0, 0.59, 0.6, 0.42, polished("#deb668", 0.63));
+        cyl(0, 0.63, 0, 0.18, 0.21, brass);
+        ball(0, 0.87, 0, 0.27, 0.2, 0.21, steel);
+      });
+      anim.push((p) => {
+        vial.scale.setScalar(0.001 + fade(p, 0.32, 0.8));
+        vial.position.y = -0.15 + fade(p, 0.35, 0.9) * 0.53;
+      });
+      yaw = 0.25;
+      break;
+    }
+    case "naiade": {
+      for (const k of [-1, 1])
+        for (let i = 0; i < 10; i++) {
+          const a = k * (0.32 + i * 0.094);
+          mesh(
+            new T.OctahedronGeometry(0.1),
+            steel,
+            Math.sin(a) * 1.46,
+            Math.cos(a) * 1.46,
+            0.06,
+          );
+        }
+      ring(0, 1.39, 0, 0.61, 0.049, brass);
+      break;
+    }
+    case "somata": {
+      const lungs = [...model.children];
+      const heart = parts(0, 0, 0, () => {
+        ball(0, -0.25, 0, 0.92, 1.29, 0.82, "#b3384a").rotation.z = 0.47;
+        ball(-0.42, 0.47, 0, 0.75, 0.71, 0.72, "#db6073");
+        for (let k of [-1, 1])
+          curve(
+            [
+              [0, 0.29, 0.26],
+              [0.18 * k, 1.18, 0.02],
+              [0.64 * k, 1.56, 0.23],
+              [0.9 * k, 1.02, 0],
+            ],
+            0.22,
+            k < 0 ? "#692d73" : "#bd3642",
+          );
+        repeat(20, (i, a) =>
+          curve(
+            [
+              [0, 0.61, 0.74],
+              [0.47 * Math.sin(a), 0.17, 0.82],
+              [0.59 * Math.sin(a), -0.44, 0.74],
+              [0.46 * Math.sin(a), -0.88, 0.57],
+            ],
+            0.012,
+            i % 3 ? pink : gold,
+          ),
+        );
+      });
+      const brain = parts(0, 0, 0, () => {
+        for (let k of [-1, 1]) {
+          ball(0.52 * k, 0.27, 0, 0.73, 1.08, 0.98, "#a88bd3");
+          repeat(24, (i, a) =>
+            curve(
+              [
+                [k * 0.14, Math.sin(a), Math.cos(a)],
+                [k * 0.56, 1.1 * Math.sin(a + 0.21), Math.cos(a + 0.21)],
+                [k * 1.09, 0.75 * Math.sin(a), 0.75 * Math.cos(a)],
+                [k * 1.23, 0.33 * Math.sin(a), 0.33 * Math.cos(a)],
+              ],
+              0.122,
+              "#ad8adf",
+            ),
+          );
+        }
+      });
+      anim.push((p, t) => {
+        let h = 1 - fade(p, 0.23, 0.33),
+          b = fade(p, 0.67, 0.79);
+        heart.scale.setScalar(
+          0.001 + h * (1 + 0.062 * Math.pow(Math.abs(Math.sin(6 * t)), 8)),
+        );
+        brain.scale.setScalar(0.001 + b);
+        lungs.forEach((o) => (o.visible = h < 0.5 && b < 0.5));
+      });
+      break;
+    }
+    case "otis":
+    case "ondine":
+    case "heliotrope":
+    case "mire":
+    case "odaline":
+    case "visor":
+    case "fluxora":
+    case "fox-couture": {
+      const stone = tag === "heliotrope",
+        fox = tag === "fox-couture";
+      const hair = stone
+        ? white
+        : fox
+          ? "#c36532"
+          : tag === "otis"
+            ? "#a34522"
+            : "#2c1916";
+      for (let k of [-1, 1]) {
+        ball(1.08 * k, 0.04, 0, 0.2, 0.36, 0.17, stone ? white : "#d39072");
+        if (tag === "visor" || tag === "fluxora") {
+          curve(
+            [
+              [k * 0.81, 0.48, 1.4],
+              [1.15 * k, 0.38, 0.96],
+              [1.22 * k, 0.37, 0],
+              [0.85 * k, 0.32, -0.72],
+            ],
+            0.105,
+            tag === "visor" ? silver : dark,
+          );
+          box(0.97 * k, 0.39, 1.41, 0.043, 0.36, 0.05, steel);
+        }
+        if (fox) {
+          cyl(k * 0.97, 1.67, 0.47, 0.001, 1.39, "#f6cba8", 0.33).rotation.z =
+            -k * 0.43;
+          repeat(5, (i) =>
+            line(
+              [k * 0.25, -0.12, 1.51],
+              [k * 1.16, -0.26 + i * 0.082, 1.47],
+              0.007,
+              white,
+            ),
+          );
+        }
+      }
+      if (!fox)
+        repeat(52, (i, a) => {
+          const x = Math.sin(a) * 0.95,
+            z = Math.cos(a) * 0.69;
+          curve(
+            [
+              [x, 1.14, z],
+              [x * 0.94 + 0.19, 1.63, z + 0.18],
+              [x * 0.75 + 0.23, 1.81, z * 0.79],
+              [x * 0.4 + 0.44, 1.36, z * 0.4],
+            ],
+            0.032 + rnd() * 0.047,
+            hair,
+          );
+        });
+      if (tag === "otis") {
+        repeat(
+          9,
+          (i) =>
+            (ring(
+              0,
+              -1.49 + i * 0.055,
+              0,
+              0.72 + i * 0.013,
+              0.045,
+              gold,
+            ).rotation.x = P / 2),
+        );
+        const mouth = model.children.find((o) => o.position.y === -0.43);
+        anim.push((p, t) => {
+          if (mouth) {
+            mouth.scale.y = 0.07 + 0.16 * Math.sin(p * P) ** 4;
+            mouth.rotation.z = Math.sin(p * 11) * 0.27;
+          }
+          model.rotation.x = Math.sin(t) * 0.045;
+        });
+      }
+      if (tag === "ondine" || tag === "odaline" || tag === "mire")
+        for (let k of [-1, 1])
+          repeat(21, (i) => {
+            const z = (i / 20 - 0.5) * 1.1;
+            curve(
+              [
+                [k * 0.57, 1.5, z],
+                [k * 1.08, 0.84, z],
+                [k * 1.14, -0.25, z],
+                [k * (1.08 + i * 0.012), -1.56, z + 0.2],
+              ],
+              0.055,
+              hair,
+            );
+          });
+      yaw = tag === "heliotrope" ? 1.42 : 0.5;
+      break;
+    }
+    case "rotunda": {
+      const person = parts(0, -2, -2.23, () => {
+        ball(0, 0.99, 0, 0.14, 0.18, 0.15, dark);
+        cyl(0, 0.48, 0, 0.19, 0.76, dark, 0.32);
+        for (const k of [-1, 1])
+          line([k * 0.095, 0.15, 0], [k * 0.12, -0.42, 0], 0.055, dark);
+      });
+      anim.push((p) => (person.visible = p > 0.43));
+      break;
+    }
+    case "the-long-light": {
+      const page = parts(0, 0, 0.42, () => {
+        box(0, 0, 0, 3.72, 2.56, 0.015, "#89c8cf");
+        box(0, -0.85, 0.02, 3.72, 0.88, 0.018, "#286881");
+        ball(1.07, 0.52, 0.06, 0.33, 0.33, 0.04, "#ffdd94");
+        repeat(12, (i) =>
+          ball(
+            i * 0.32 - 1.76,
+            -0.37,
+            0.042,
+            0.34,
+            0.17 + rnd() * 0.32,
+            0.027,
+            i % 2 ? "#58796a" : "#496b60",
+          ),
+        );
+        box(0, 0, 0.09, 0.03, 2.59, 0.02, dark);
+      });
+      anim.push((p) => {
+        page.rotation.y = -fade(p, 0.13, 0.29) * P;
+        page.visible = p < 0.24;
+      });
+      break;
+    }
+
+    case "dipt":
+    case "coldfront":
+    case "glazier":
+    case "tourage":
+    case "last-train":
+    case "hi-fire":
+    case "splash":
+    case "burger-stack": {
+      const pieScene = tag === "hi-fire",
+        donut = tag === "glazier",
+        soup = tag === "last-train";
+      if (tag === "splash") {
+        const stack = [...model.children];
+        const pan = parts(0, 0, 0, pie);
+        pan.rotation.x = 1.09;
+        anim.push((p) => {
+          const k = fade(p, 0.43, 0.58);
+          pan.scale.setScalar(0.001 + k);
+          stack.forEach((m) => (m.visible = k < 0.52));
+        });
+      }
+      if (soup || pieScene || donut) {
+        flecks(
+          380,
+          pieScene ? "#9b441f" : soup ? "#435a20" : "#b22e53",
+          (o, i, a) => {
+            const r = donut
+              ? 1.16 + (rnd() - 0.5) * 0.44
+              : Math.sqrt(rnd()) * 1.72;
+            o.position.set(
+              Math.sin(a) * r,
+              donut ? 0.43 : soup ? 0.37 : 0.219,
+              Math.cos(a) * r,
+            );
+            o.scale.set(0.045, 0.026, 0.03);
+            o.rotation.set(a, 3 * a, 2 * a);
+          },
+        );
+        if (pieScene)
+          repeat(
+            9,
+            (i, a) =>
+              (ball(
+                Math.sin(a) * 1.18,
+                0.31,
+                Math.cos(a) * 0.96,
+                0.15,
+                0.04,
+                0.29,
+                "#467635",
+              ).rotation.y = a),
+          );
+        if (soup)
+          repeat(
+            5,
+            (i) =>
+              (ball(
+                -0.8 + i * 0.19,
+                0.48,
+                -0.87,
+                0.25,
+                0.095,
+                0.53,
+                "#a45726",
+              ).rotation.y = 0.7),
+          );
+      } else if (tag === "coldfront" || tag === "dipt") {
+        for (let k of [-1, 1])
+          repeat(15, (i, a) => {
+            const pts = [];
+            for (let j = 0; j < 14; j++) {
+              const v = j / 13,
+                r = 0.015 + v * 0.84;
+              pts.push([
+                r * Math.sin(a + v * k * P),
+                -2.14 + v * 2.74,
+                r * Math.cos(a + v * k * P),
+              ]);
+            }
+            curve(pts, 0.013, "#f2b566");
+          });
+      } else if (tag === "burger-stack") {
+        const patty = model.children.find(
+          (o) => o.geometry?.parameters?.height === 0.44,
+        );
+        if (patty) {
+          parent = patty;
+          flecks(680, "#492317", (o, i, a) => {
+            o.position.set(
+              1.44 * Math.sin(a),
+              rnd() * 0.39 - 0.19,
+              1.44 * Math.cos(a),
+            );
+            o.scale.set(0.083, 0.056, 0.067);
+            o.rotation.set(a, a * 4, a * 3);
+          });
+          parent = front;
+        }
+      } else if (tag === "tourage") {
+        repeat(11, (i) => {
+          const k = i - 5;
+          const r = 0.73 - 0.086 * Math.abs(k);
+          const ridge = ring(k * 0.362, -k * k * 0.041, 0, r, 0.047, "#9b4918");
+          ridge.rotation.y = P / 2;
+        });
+      }
+      break;
+    }
+    case "grana": {
+      box(0, -2, 0, 2.4, 0.92, 2.38, "#af7a54");
+      box(0, -1.55, 0, 2.57, 0.19, 2.55, "#efbf87");
+      repeat(6, (i, a) =>
+        cyl(
+          0.28 * Math.sin(a),
+          1.51,
+          0.28 * Math.cos(a),
+          0.026,
+          0.42,
+          brass,
+          0.14,
+        ),
+      );
+      break;
+    }
+    case "hissy":
+    case "holler":
+    case "protein-bars":
+    case "concave": {
+      const packs = model.children.filter((o) => o.material?.map);
+      packs.forEach((pack, i) => {
+        const g = pack.material.map.image.getContext("2d");
+        repeat(50, (j, a) => {
+          g.fillStyle = j % 2 ? "#ffffff36" : "#18073830";
+          g.beginPath();
+          g.arc(rnd() * 1024, rnd() * 512, 3 + rnd() * 24, 0, tau);
+          g.fill();
+        });
+        pack.material.map.needsUpdate = true;
+        if (tag === "protein-bars")
+          anim.push((p) => {
+            const t = Math.max(0, 1 - Math.abs(i - 6 * p));
+            pack.position.z = t * 1.12;
+            pack.rotation.y = 0.23 * (i - 6 * p);
+          });
+      });
+      if (tag === "hissy")
+        repeat(11, (i, a) => {
+          const m = ball(
+            Math.cos(a) * 2.79,
+            Math.sin(a) * 2,
+            Math.sin(a * 3),
+            0.29,
+            0.065,
+            0.29,
+            i % 2 ? gold : "#bd335a",
+          );
+          anim.push((p) => (m.rotation.x = a + p * P));
+        });
+      if (tag === "holler")
+        repeat(15, (i, a) => {
+          const m = ball(
+            Math.sin(a) * 2.29,
+            Math.cos(a) * 2.13,
+            Math.sin(a * 2),
+            0.32,
+            0.042,
+            0.21,
+            "#efba51",
+          );
+          anim.push((p) => (m.rotation.x = a + p * tau));
+        });
+      if (tag === "protein-bars") yaw = 0.32;
+      break;
+    }
+    case "shizuku":
+    case "coffee": {
+      const fluid = tag === "shizuku" ? "#547929" : "#ad6e3c";
+      for (let i = 0; i < 3; i++)
+        curve(
+          Array.from({ length: 45 }, (_, j) => [
+            Math.sin(j * 0.23 + i * 2) * (0.73 + j * 0.004),
+            -1.38 + j * 0.066,
+            Math.cos(j * 0.23 + i * 2) * (0.73 + j * 0.004),
+          ]),
+          0.05,
+          i === 1 ? white : fluid,
+        );
+      repeat(48, (i, a) => {
+        let m = ball(0, 0, 0, 0.044, 0.078, 0.045, fluid);
+        anim.push((p, t) => {
+          let u = (i / 48 + p * 2 + t * 0.22) % 1;
+          m.position.set(
+            Math.cos(a) * u * 1.76,
+            1.43 + u * (1 - u) * 4.6,
+            Math.sin(a) * u * 1.76,
+          );
+        });
+      });
+      yaw = 0.59;
+      break;
+    }
+    case "synapse": {
+      for (let i = 0; i < 5; i++) {
+        const card = model.children[i];
+        if (!card) continue;
+        for (let k = 0; k < 3; k++) {
+          const bar = new T.Mesh(cube, mat("#d6befb"));
+          bar.position.set(-0.21 + k * 0.055, -0.27 + k * 0.053, 0.52);
+          bar.scale.set(0.36 - k * 0.09, 0.011, 0.04);
+          card.add(bar);
+        }
+      }
+      break;
+    }
+    case "selene":
+    case "glacier": {
+      flecks(850, white, (o, i, a) => {
+        o.position.set(rnd() * 19 - 9.5, rnd() * 10 - 5, -4 - rnd() * 3);
+        o.scale.setScalar(rnd() * 0.018 + 0.004);
+      });
+      if (tag === "glacier")
+        model.children
+          .filter((o) => o.isGroup)
+          .forEach((bird, i) => {
+            parent = bird;
+            ball(0, 0, 0, 0.085, 0.27, 0.09, white);
+            for (const k of [-1, 1])
+              repeat(
+                6,
+                (j) =>
+                  (ball(
+                    k * (0.23 + j * 0.067),
+                    0.05 + j * 0.038,
+                    0,
+                    0.061,
+                    0.25 - j * 0.02,
+                    0.027,
+                    white,
+                  ).rotation.z = -k * 0.55),
+              );
+            parent = front;
+          });
+      break;
+    }
+    case "knitwear":
+    case "energy-fibres":
+    case "coffee-spiral-scroll": {
+      if (tag === "knitwear") {
+        const strand = curve(
+          [
+            [1, 0, 0],
+            [1.81, 0.65, 0],
+            [2.4, 0.51, 0],
+            [2.58, 1.31, 0],
+            [3.3, 1.55, 0],
+          ],
+          0.033,
+          red,
+        );
+        anim.push((p) => (strand.rotation.y = -p * tau));
+      } else if (tag === "energy-fibres") {
+        const pulse = new T.MeshBasicMaterial({ color: "#ffe0a0" });
+        repeat(42, (i, a) => {
+          const m = ball(0, 0, 0, 0.11, 0.019, 0.019, pulse);
+          anim.push((p, t) => {
+            const v = (p + i / 42 + t * 0.23) % 1;
+            m.position.set(
+              -2.5 + v * 4,
+              Math.sin(a) * 2 * (1 - v),
+              Math.cos(a) * (1 - v),
+            );
+          });
+        });
+      } else {
+        const cup = parts(0, 0, 0, () => {
+          disc(1.11, 0.5, 0, white);
+          disc(1, 0.02, 0.27, "#5d3620");
+          ring(1.13, 0, 0, 0.36, 0.09, white).rotation.x = P / 2;
+        });
+        cup.rotation.x = P / 2;
+        anim.push((p) => cup.scale.setScalar(0.002 + 1 - fade(p, 0.06, 0.39)));
+      }
+      break;
+    }
+    case "stone-mill-matcha":
+    case "freight-services-hero": {
+      if (tag === "stone-mill-matcha") {
+        disc(1.22, 0.08, -0.71, "#64851d");
+        repeat(40, (i, a) =>
+          box(
+            Math.cos(a) * 1.25,
+            0.05,
+            Math.sin(a) * 1.25,
+            0.021,
+            0.98,
+            0.021,
+            "#645c51",
+          ),
+        );
+      } else {
+        box(-1.35, -0.72, 0, 1.16, 0.69, 1.03, glass);
+        for (let k of [-1, 1])
+          line([1.03, 2, 0], [1.03 + k * 0.65, 1.58, 0], 0.028, dark);
+      }
+      break;
+    }
+    case "renaissance-film": {
+      model.children.forEach((picture, i) => {
+        const art = picture.material.map.image,
+          g = art.getContext("2d");
+        const glow = g.createRadialGradient(300, 110, 0, 320, 190, 650);
+        glow.addColorStop(0, "#fbc98055");
+        glow.addColorStop(1, "#140600dd");
+        g.fillStyle = glow;
+        g.fillRect(0, 0, 1024, 512);
+        g.strokeStyle = "#e4bd7b";
+        g.lineWidth = 7;
+        g.strokeRect(24, 24, 976, 464);
+        picture.material.map.needsUpdate = true;
+        picture.scale.x *= 1 - i * 0.045;
+      });
+      break;
+    }
+    case "vesper": {
+      const plate = parts(0, 0, 0, () => {
+        disc(2, 0.17, 0, white);
+        ball(0, 0.24, 0, 1.38, 0.28, 0.94, "#70341f");
+        repeat(7, (i) => box((i - 3) * 0.3, 0.49, 0, 0.037, 0.05, 1.06, dark));
+      });
+      plate.rotation.x = 1.12;
+      const wine = model.children.filter((o) => o !== plate);
+      anim.push((p) => {
+        const f = fade(p, 0.3, 0.41) - fade(p, 0.76, 0.91);
+        plate.scale.setScalar(0.001 + f);
+        wine.forEach((o) => (o.visible = f < 0.56));
+      });
+      break;
+    }
+  }
   const reduce = matchMedia("(prefers-reduced-motion:reduce)");
   let target = 0,
     progress = 0,
@@ -1378,6 +2269,7 @@ export const controller = String.raw`(() => {
     distance = 9 / Math.min(1, w / h);
   }
   function scroll() {
+    if (reduce.matches) return;
     target = Math.min(
       1,
       Math.max(
@@ -1393,7 +2285,7 @@ export const controller = String.raw`(() => {
     frame = 0;
     if (!visible) return;
     const t = reduce.matches ? 0 : time * 0.00065;
-    progress += ((reduce.matches ? 0 : target) - progress) * 0.14;
+    progress = reduce.matches ? target : progress + (target - progress) * 0.14;
     const p = progress;
     const next = Math.min(3, Math.floor(p * 3.8));
     if (next !== step) {
@@ -1447,6 +2339,17 @@ export const controller = String.raw`(() => {
   function wake() {
     if (!frame) frame = requestAnimationFrame(draw);
   }
+  const buttons = main.querySelectorAll(".taste");
+  buttons.forEach((button, i) =>
+    button.addEventListener("click", () => {
+      const offset = track.getBoundingClientRect().top + scrollY;
+      const range = track.offsetHeight - main.offsetHeight;
+      if (reduce.matches) {
+        target = i / 3;
+        wake();
+      } else scrollTo({ top: offset + (range * i) / 3, behavior: "smooth" });
+    }),
+  );
   host.append(renderer.domElement);
   resize();
   scroll();
@@ -1475,7 +2378,20 @@ export const controller = String.raw`(() => {
   }).observe(host);
 })();
 `;
-export const scripts = `<script crossorigin="anonymous" integrity="${threeHash}" src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script><script>${controller}</script>`;
+// Hosted sites and editor previews share a pinned, cacheable runtime.
+// Standalone downloads use the identical integrity-checked build from jsDelivr.
+export const scripts = `<script crossorigin="anonymous" integrity="${threeHash}" src="/vendor/three-160.min.js"></script><script>
+function startScene(){${controller}}
+if(window.THREE) startScene();
+else {
+ const loader=document.createElement("script");
+ loader.crossOrigin="anonymous";
+ loader.integrity="${threeHash}";
+ loader.src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js";
+ loader.onload=startScene;
+ document.head.append(loader);
+}
+</script>`;
 export const motionStyles = `
 .journey{position:relative}
 .journey:has(.ready)::after{content:"";display:block;height:165svh}

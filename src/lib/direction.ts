@@ -65,9 +65,13 @@ export function direction(slug: string, c: Copy) {
   const botanical = sprig
     ? `<div class="surface" aria-hidden="true"></div><aside class="facts"><small>${c.services}</small>${[1, 2, 3].map((i) => `<div><strong>${c["service" + i]}</strong><span>${c["detail" + i]}</span></div>`).join("")}</aside><div class="dial" aria-hidden="true"><strong>01</strong><span>/ 04</span><div></div></div>`
     : "";
-  const layers = `<div class="word" aria-hidden="true">${c.headline}</div>${botanical}<div class="marks" aria-hidden="true"><span>01</span><i></i><span>04</span></div>`;
+  const tastes = sprig
+    ? `<div class="flavours" role="group" aria-label="Flavours">${[c.headline, c.service1, c.service2, c.service3].map((name) => `<button class="taste" type="button" aria-label="${name}"><i></i><span>${name}</span></button>`).join("")}</div>`
+    : "";
+  const layers = `${tastes}<div class="word" aria-hidden="true">${c.headline}</div>${botanical}<div class="marks" aria-hidden="true"><span>01</span><i></i><span>04</span></div>`;
   const attributes = `class="directed ${layout}" data-shot="${motion.join(",")}"`;
   const css = `
+.flavours{display:none}
 .directed .word,.directed .marks,.directed .facts,.directed .dial{display:none}
 .directed main{--headline:6vw}
 .directed .journey main article h1{font-size:clamp(32px,var(--headline),100px)}
@@ -146,6 +150,24 @@ export function direction(slug: string, c: Copy) {
 .botanical .dial strong{font-size:5.6vw}
 .botanical .dial div{margin-top:4vh;width:17vw;height:8.5vw;border-radius:10vw 10vw 0 0;background:repeating-conic-gradient(from -90deg at bottom,#701637 0 .6deg,transparent .7deg 6deg);mask:radial-gradient(circle at bottom,transparent 58%,black 59%);border-top:.35vw solid #a8335e}
 .botanical .marks{color:white}
+.botanical .journey main:has(.ready){background:linear-gradient(#fffaf8,color-mix(in srgb,var(--flavour,#c03665) 12%,white) 60%,color-mix(in srgb,var(--flavour,#c03665) 58%,white) 60%,var(--flavour,#c03665) 100%)}
+.botanical main:has(.ready) .flavours{position:absolute;z-index:5;bottom:2.5%;left:50%;transform:translateX(-50%);display:flex;align-items:flex-end}
+.taste{background:none;border:0;color:white;font:600 clamp(9px,.77vw,14px) system-ui;cursor:pointer;max-width:8vw;min-width:5vw;display:grid;justify-items:center;gap:6px;padding:4px}
+.taste span{max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.taste i{display:block;width:clamp(12px,1.6vw,28px);aspect-ratio:.48;border-radius:17% / 10%;border-block:3px solid #bcb9b9;background:linear-gradient(90deg,#0006,#fff7 30%,transparent 64%,#0005),radial-gradient(ellipse,#ffeca8 34%,transparent 36%),#ba2455;transition:transform .35s}
+.taste:nth-child(2) i{background-color:#5529ab;filter:hue-rotate(-80deg)}
+.taste:nth-child(3) i{filter:hue-rotate(88deg)}
+.taste:nth-child(4) i{filter:hue-rotate(165deg)}
+.taste[aria-pressed=true] i,.taste:hover i{transform:translateY(-6px) scale(1.22)}
+.taste[aria-pressed=true]{border-bottom:2px solid currentColor}
+.botanical .facts{top:42%}
+.botanical .facts div{font-size:.87em}
+.botanical .journey main article .actions{width:29vw}
+.botanical .dial div{transform:rotate(0deg)}
+.botanical .journey main article>div.current .cta{background:#fff;color:#301124}
+[data-template=house] header,[data-template=dyenn] header{color:#1a2525}
+[data-template=windrose] .journey main article{background:#16155b77;padding:1vw;border-radius:12px}
+[data-template=monsoon] .journey main article{color:#172018}
 .botanical .dial div{position:relative}
 .botanical .dial div:after{content:"";position:absolute;inset:0;background:conic-gradient(from -90deg at bottom,transparent calc(var(--done,0%)*.5),#b5305a 0 calc(var(--done,0%)*.5 + 2deg),transparent 0)}
 .botanical .journey main article:has(h1:only-child){max-width:36vw}

@@ -1,3 +1,4 @@
+import { createServer } from "node:http";
 import { chromium } from "playwright-core";
 import { readFileSync, readdirSync, existsSync } from "node:fs";
 import assert from "node:assert/strict";
@@ -13,16 +14,56 @@ const browser = await chromium.launch({
   args: ["--enable-unsafe-swiftshader"],
 });
 const p = await browser.newPage({ viewport: { width: 880, height: 540 } });
-p.setDefaultTimeout(14000);
-await p.route("https://motion.test/", (r) =>
-  r.fulfill({ contentType: "text/html", body: "<body></body>" }),
+p.setDefaultTimeout(30000);
+const runtimePath = "/vendor/three-160.min.js";
+const server = createServer((req, res) => {
+  if (req.url === runtimePath) {
+    res.writeHead(200, {
+      "Access-Control-Allow-Origin": "*",
+      "Content-Type": "application/javascript",
+    });
+    res.end(readFileSync("public" + runtimePath));
+  } else {
+    res.writeHead(200, { "Content-Type": "text/html" });
+    res.end('<link rel="icon" href="data:,"><body></body>');
+  }
+});
+await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+server.unref();
+p.on("requestfailed", (req) =>
+  console.log(
+    "request failed",
+    req.url().slice(0, 110),
+    req.failure()?.errorText,
+  ),
 );
-await p.goto("https://motion.test/");
+await p.goto(
+  process.env.TEST_ORIGIN
+    ? process.env.TEST_ORIGIN + "/robots.txt"
+    : "http://127.0.0.1:" + server.address().port,
+);
+p.on("console", (message) => {
+  if (message.type() === "error")
+    console.log(
+      "Chrome error",
+      message.location().url.slice(0, 140),
+      message.text().slice(0, 300),
+    );
+});
 const errors = [];
-p.on("pageerror", (e) => errors.push(e.message));
+p.on("request", (request) => {
+  if (request.url().includes("three@0.160.0/build/three.min.js"))
+    errors.push("unexpected CDN fallback");
+});
+p.on("pageerror", (e) => {
+  console.log("page error", e.message);
+  errors.push(e.message);
+});
 try {
   for (const file of pages) {
     const slug = file.slice(0, -5);
+    if (process.argv.length > 2 && !process.argv.slice(2).includes(slug))
+      continue;
     const html = process.env.TEST_ORIGIN
       ? await (
           await p.request.get(process.env.TEST_ORIGIN + "/templates/" + slug)
@@ -73,15 +114,36 @@ try {
         ].includes(slug)
       )
         await p.screenshot({ path: "data/check-" + slug + ".jpg" });
-      for (const position of [0.5,0.99]) {
-        await frame.evaluate((percent)=>{
-          const main=document.querySelector("main"),track=main.parentElement;
-          scrollTo({top:track.offsetTop+percent*(track.offsetHeight-main.offsetHeight),behavior:"instant"});
-        },position);
-        await frame.waitForFunction(percent=>Math.abs(Number(document.querySelector("figure").dataset.progress)-percent)<.04,position);
-        if(process.env.CAPTURE){
+      for (const position of [0.5, 0.99]) {
+        await frame.evaluate((percent) => {
+          const main = document.querySelector("main"),
+            track = main.parentElement;
+          scrollTo({
+            top:
+              track.offsetTop +
+              percent * (track.offsetHeight - main.offsetHeight),
+            behavior: "instant",
+          });
+        }, position);
+        await frame.waitForFunction(
+          (percent) =>
+            Math.abs(
+              Number(document.querySelector("figure").dataset.progress) -
+                percent,
+            ) < 0.04,
+          position,
+        );
+        if (process.env.CAPTURE) {
           await p.waitForTimeout(330);
-          await p.screenshot({path:"data/motion-"+slug+"-"+(position===.5?"mid":"end")+".jpg",quality:77});
+          await p.screenshot({
+            path:
+              "data/motion-" +
+              slug +
+              "-" +
+              (position === 0.5 ? "mid" : "end") +
+              ".jpg",
+            quality: 77,
+          });
         }
       }
       await p.locator("iframe").evaluate((f) => (f.style.width = "390px"));
@@ -96,5 +158,6 @@ try {
   }
   assert.deepEqual(errors, []);
 } finally {
+  server.close();
   await browser.close();
 }

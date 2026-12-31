@@ -95,6 +95,23 @@ try {
     () => Number(document.querySelector("figure").dataset.progress) > 0.18,
   );
   console.log("PASS published 3D scroll");
+  for (const index of [3, 1, 2, 0]) {
+    await live.locator(".taste").nth(index).click();
+    await live.waitForFunction(
+      (n) =>
+        document.querySelectorAll(".taste")[n].getAttribute("aria-pressed") ===
+        "true",
+      index,
+    );
+    await live.waitForFunction(
+      (n) =>
+        Math.abs(
+          Number(document.querySelector("figure").dataset.progress) - n / 3,
+        ) < 0.025,
+      index,
+    );
+  }
+  console.log("PASS published flavour selection");
   assert.equal(
     await live.locator("main").evaluate((el) => getComputedStyle(el).display),
     "grid",

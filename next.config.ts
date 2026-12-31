@@ -10,6 +10,13 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       {
+        source: "/vendor/three-160.min.js",
+        headers: [
+          { key: "Access-Control-Allow-Origin", value: "*" },
+          { key: "Cache-Control", value: "public, max-age=31536000, immutable" },
+        ],
+      },
+      {
         source: "/(.*)",
         headers: [
           { key: "X-Content-Type-Options", value: "nosniff" },

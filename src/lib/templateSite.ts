@@ -1,3 +1,4 @@
+import { chapters } from "./chapters";
 import { direction } from "./direction";
 import { motionStyles, scripts } from "./motion";
 import type { CatalogItem } from "@/data/catalog";
@@ -263,6 +264,7 @@ const motifs = [
 export function defaults(item: CatalogItem): Copy {
   const [bgColor, accentColor, accentSecondary] =
     scenery[item.slug]?.split(" ").map(hex=>"#"+hex) ?? palettes[(item.featuredRank - 1) % 10];
+  const chapter = chapters[item.slug];
   const sprig = item.slug === "sprig";
   return {
     brandTitle: item.title,
@@ -278,18 +280,12 @@ export function defaults(item: CatalogItem): Copy {
     accentColor,
     accentSecondary,
     services: sprig ? "Inside the can" : "Highlights",
-    service1: sprig ? "Rhubarb" : "Approach",
-    detail1: sprig
-      ? "Tart, bright and freshly pressed."
-      : "Share the idea behind your work.",
-    service2: sprig ? "Pink peppercorn" : "Process",
-    detail2: sprig
-      ? "A gentle kick of spice."
-      : "Describe how your team works.",
-    service3: sprig ? "Sparkling water" : "Results",
-    detail3: sprig
-      ? "Fine bubbles and a clean finish."
-      : "Show what customers can expect.",
+    service1: chapter?.[0] ?? "Approach",
+    detail1: chapter?.[1] ?? "Share the idea behind your work.",
+    service2: chapter?.[2] ?? "Process",
+    detail2: chapter?.[3] ?? "Describe how your team works.",
+    service3: chapter?.[4] ?? "Results",
+    detail3: chapter?.[5] ?? "Show what customers can expect.",
     closing: sprig ? "Stock your fridge" : "Let’s talk",
   };
 }
