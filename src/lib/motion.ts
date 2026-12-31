@@ -1551,10 +1551,12 @@ export const controller = String.raw`(() => {
             b.setAttribute("aria-pressed", String(i === j)),
           );
         }
-        const spin = fade((p * 3.8 + 0.13) % 1, 0, 0.26);
+        const spin = [1,2,3].reduce((v,n)=>v+fade(p*3.8,n-.19,n+.19),0);
         root.rotation.y = spin * tau + dx + Math.sin(t) * 0.085;
         root.rotation.z = Math.sin(p * 6 * P) * 0.14;
         drop.rotation.y = -root.rotation.y * 0.85;
+        const reflection=scene.children.find(o=>o.scale.y<0);
+        if(reflection){reflection.rotation.y=root.rotation.y;reflection.rotation.z=-root.rotation.z}
       });
       break;
     }
@@ -1923,11 +1925,12 @@ export const controller = String.raw`(() => {
       if (tag === "splash") {
         const stack = [...model.children];
         const pan = parts(0, 0, 0, pie);
-        pan.rotation.x = 1.09;
+        pan.rotation.x = 1.12;
         anim.push((p) => {
           const k = fade(p, 0.43, 0.58);
           pan.scale.setScalar(0.001 + k);
           stack.forEach((m) => (m.visible = k < 0.52));
+          if(k>.52){root.rotation.set(0.07,0.08,0);pan.rotation.y=p*tau;root.scale.setScalar(.98)}
         });
       }
       if (soup || pieScene || donut) {
@@ -2243,6 +2246,7 @@ export const controller = String.raw`(() => {
       anim.push((p) => {
         const f = fade(p, 0.3, 0.41) - fade(p, 0.76, 0.91);
         plate.scale.setScalar(0.001 + f);
+        if(f>.5)root.rotation.set(.08,.06,-.18);
         wine.forEach((o) => (o.visible = f < 0.56));
       });
       break;
