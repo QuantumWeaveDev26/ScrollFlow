@@ -33,6 +33,11 @@ try {
   const frame = p.locator('iframe[title="Editable website"]');
   await frame.waitFor();
   assert.equal(initial, await frame.getAttribute("srcdoc"));
+  assert(initial.includes("/previews/sprig.mp4"));
+  const film = p.getByRole("checkbox", {name: /Include template video/});
+  await film.uncheck();
+  assert(!(await frame.getAttribute("srcdoc")).includes("<video"));
+  await film.check();
   await p
     .getByLabel("Write with AI")
     .fill(
@@ -89,6 +94,9 @@ try {
   const live = await browser.newPage();
   await live.goto(base + "/api/sites/" + site + "/index.html");
   assert.equal(await live.locator("h1").innerText(), title);
+  await live.locator("#film video").scrollIntoViewIfNeeded();
+  await live.waitForFunction(() => document.querySelector("video")?.currentTime > 0.2);
+  console.log("Published template video plays");
   assert.equal(
     await live.locator("main").evaluate((el) => getComputedStyle(el).display),
     "grid",

@@ -29,7 +29,7 @@ export async function POST(req: Request) {
     !item ||
     !copy ||
     !Object.keys(defaults(item)).every(
-      (k) => typeof copy[k] === "string" && copy[k].length <= 1800,
+      (k) => (k === "showFilm" && copy[k] === undefined) || (typeof copy[k] === "string" && copy[k].length <= 1800),
     ) ||
     !copy.headline.trim() ||
     !copy.brandTitle.trim()

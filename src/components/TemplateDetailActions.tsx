@@ -295,6 +295,14 @@ export function TemplateDetailActions({
               </button>
             )}
           </div>
+          {item.videoUrl && (
+            <label>
+              <input type="checkbox" checked={copy.showFilm !== "no"}
+                onChange={e => setCopy({ ...copy, showFilm: e.target.checked ? "yes" : "no" })} />
+              {" "}Include template video
+              <small style={{display:"block"}}>The original text inside the video stays visible.</small>
+            </label>
+          )}
           {Object.keys(labels).slice(0, 7).map(field)}
           <details>
             <summary style={{ cursor: "pointer" }}>

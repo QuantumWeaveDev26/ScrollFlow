@@ -47,7 +47,7 @@ async function handle(req: Request, ctx: Ctx) {
           "Content-Security-Policy":
             "default-src 'none'; script-src 'self'; style-src 'self'" +
             stylePolicy +
-            "; connect-src 'self'; img-src 'self'; media-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'",
+            "; connect-src 'self'; img-src 'self'; media-src 'self' https://pub-1e5b4001b36b47e28e6a2fb775966a79.r2.dev/previews/; base-uri 'none'; frame-ancestors 'none'; form-action 'self'",
           "Cache-Control": "private, no-store",
           "X-Robots-Tag": live ? "index, follow" : "noindex, nofollow",
         },
