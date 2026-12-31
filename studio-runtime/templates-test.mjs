@@ -89,6 +89,12 @@ try {
   const live = await browser.newPage();
   await live.goto(base + "/api/sites/" + site + "/index.html");
   assert.equal(await live.locator("h1").innerText(), title);
+  await live.locator("figure.ready canvas").waitFor();
+  await live.mouse.wheel(0, 650);
+  await live.waitForFunction(
+    () => Number(document.querySelector("figure").dataset.progress) > 0.18,
+  );
+  console.log("PASS published 3D scroll");
   assert.equal(
     await live.locator("main").evaluate((el) => getComputedStyle(el).display),
     "grid",

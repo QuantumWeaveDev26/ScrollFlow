@@ -77,7 +77,7 @@ export function CatalogSection({
     let list = items;
     if (activeCategory !== "All") {
       list = list.filter(
-        (item) => activeCategory === "Original motion" ? item.githubUrl && !item.isCinematic : item.category.toLowerCase() === activeCategory.toLowerCase()
+        (item) => activeCategory === "Rebuilt 3D" ? !item.githubUrl || item.isCinematic : activeCategory === "Original motion" ? item.githubUrl && !item.isCinematic : item.category.toLowerCase() === activeCategory.toLowerCase()
       );
     }
     if (query.trim()) {
@@ -253,7 +253,7 @@ export function CatalogSection({
                   <div className="st-card-body">
                     <div>
                       <h3 className="st-card-title">{item.title}</h3>
-                      <div className="st-card-category">{item.category}{item.kind==="templates" && (item.githubUrl && !item.isCinematic ? " · Original motion" : " · Adapted")}</div>
+                      <div className="st-card-category">{item.category}{item.kind==="templates" && (item.githubUrl && !item.isCinematic ? " · Original motion" : " · Rebuilt 3D")}</div>
                     </div>
                     <span className={item.is3D ? "badge-3d" : "badge-open"}>
                       {item.isWalkIn

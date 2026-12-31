@@ -56,6 +56,7 @@ export async function POST(req: Request) {
     JSON.stringify({
       id,
       original: !!source,
+      motion: !source,
       template: item.slug,
       names: ["index"],
     }),

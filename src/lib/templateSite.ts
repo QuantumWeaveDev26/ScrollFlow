@@ -1,3 +1,4 @@
+import { motionStyles, scripts } from "./motion";
 import type { CatalogItem } from "@/data/catalog";
 export type Copy = Record<string, string>;
 const esc = (v: string) =>
@@ -6,6 +7,212 @@ const esc = (v: string) =>
     .replaceAll("<", "&lt;")
     .replaceAll(">", "&gt;")
     .replaceAll('"', "&quot;");
+const intros: Record<string,string[]> = {
+  "rotunda": [
+    "Exhibitions",
+    "Walk through an ever-changing collection of art, photography and moving images."
+  ],
+  "the-long-light": [
+    "Field journal",
+    "From the first light on the hills to the last amber line on the horizon."
+  ],
+  "mire": [
+    "New season",
+    "Sculpted silhouettes, gathered sleeves and soft layers for after dark."
+  ],
+  "odaline": [
+    "Ready to wear",
+    "Build a wardrobe around generous cuts, natural shades and clean lines."
+  ],
+  "house": [
+    "Architecture",
+    "Private homes shaped by the slope, the trees and the view beyond."
+  ],
+  "rann-mahal": [
+    "The palace",
+    "Follow the lanterns through the courtyard to your room above the fields."
+  ],
+  "vesper": [
+    "The dining room",
+    "Wood-fired cuts, cellar wines and a table set for the evening."
+  ],
+  "ora": [
+    "Timepieces",
+    "Explore the movement beneath the dial and the hand-finished details around it."
+  ],
+  "dipt": [
+    "Ice cream",
+    "Choose a scoop, dip it in warm chocolate and catch the first drip."
+  ],
+  "hissy": [
+    "Soda",
+    "Six flavours for a fridge that never stays full."
+  ],
+  "aglow": [
+    "Lighting",
+    "Bring a soft pool of light to a bedside table or reading corner."
+  ],
+  "tourage": [
+    "Patisserie",
+    "From the first fold of butter to the crackle of a warm croissant."
+  ],
+  "grana": [
+    "The orchard",
+    "Meet the growers behind the harvest and taste the fruit in season."
+  ],
+  "last-train": [
+    "Ramen bar",
+    "A hot bowl of noodles, served until the last train home."
+  ],
+  "holler": [
+    "Kettle chips",
+    "Thin slices, big crunch and a sharp hit of sea salt and vinegar."
+  ],
+  "windrose": [
+    "Bicycles",
+    "Find a frame for fast city streets and long rides beyond the last turn."
+  ],
+  "somata": [
+    "Anatomy atlas",
+    "Explore the branching airways that carry each breath."
+  ],
+  "splash": [
+    "Street food",
+    "A little heat, plenty of crunch and a whole lot of dipping."
+  ],
+  "hi-fire": [
+    "Pizza",
+    "Blistered edges and a soft centre, straight from the oven."
+  ],
+  "shizuku": [
+    "Matcha bar",
+    "Choose your tea, watch it bloom and stir the layers into cold milk."
+  ],
+  "coldfront": [
+    "Frozen treats",
+    "Six flavours, one freezer and a fresh waffle cone."
+  ],
+  "coffee": [
+    "Roastery",
+    "Follow the beans from the roast to the first sip of your morning cup."
+  ],
+  "synapse": [
+    "AI workspace",
+    "Bring questions, notes and answers together in a shared workspace."
+  ],
+  "ondine": [
+    "Skin care",
+    "Find a simple routine for the way your skin feels today."
+  ],
+  "dyenn": [
+    "Cultured dairy",
+    "From a copper kettle by the coast to a spoonful at breakfast."
+  ],
+  "glazier": [
+    "Doughnuts",
+    "Fresh rings finished with glaze, toasted nuts and a scatter of sprinkles."
+  ],
+  "oscilla": [
+    "Watch collection",
+    "Turn the case to see how light travels across brushed steel."
+  ],
+  "concave": [
+    "Skateboards",
+    "Pick the shape, the artwork and the hardware for your next deck."
+  ],
+  "envoi": [
+    "Flowers",
+    "Send a hand-tied bouquet of the best stems in season."
+  ],
+  "etale": [
+    "Fragrance",
+    "Sea salt on warm skin, captured in a little glass bottle."
+  ],
+  "heliotrope": [
+    "Sculpture",
+    "Study classical forms from every angle in the digital sculpture garden."
+  ],
+  "saanjh": [
+    "Lakeside stays",
+    "Spend an evening in the pavilion as the sun settles over the lake."
+  ],
+  "otis": [
+    "Character studio",
+    "Meet Otis and see how a small gesture changes his expression."
+  ],
+  "selene": [
+    "Space archive",
+    "Watch Earth rise above a quiet lunar horizon."
+  ],
+  "naiade": [
+    "Fine jewellery",
+    "Explore luminous stones set in delicate bands of gold."
+  ],
+  "glacier": [
+    "Natural history",
+    "Follow a flock across the valley as the last light fades."
+  ],
+  "fluxora": [
+    "Wearable tech",
+    "Explore an immersive headset built around the way you move."
+  ],
+  "visor": [
+    "Mixed reality",
+    "Try a new perspective on work, play and the space around you."
+  ],
+  "monsoon": [
+    "Walking holidays",
+    "Trace a winding path through the hills after the rains."
+  ],
+  "aurora": [
+    "Electric travel",
+    "Drive past the city lights and into the open desert."
+  ],
+  "burger-stack": [
+    "The menu",
+    "Lift the toasted bun and find out what goes into every layer."
+  ],
+  "energy-fibres": [
+    "Optical systems",
+    "Follow a pulse of light through a bundle of fine optical fibres."
+  ],
+  "coffee-spiral-scroll": [
+    "Coffee beans",
+    "From a spiral of roasted beans to a full-bodied cup."
+  ],
+  "stone-mill-matcha": [
+    "Japanese tea",
+    "See how slow turns of a stone mill transform tea leaves into matcha."
+  ],
+  "knitwear": [
+    "Knit collection",
+    "Follow a single red thread from the first stitch to the finished sweater."
+  ],
+  "protein-bars": [
+    "Snack bars",
+    "Choose a flavour to tuck into your bag for the road ahead."
+  ],
+  "freight-services-hero": [
+    "Container logistics",
+    "Follow your cargo from the first lift at the port to the final delivery."
+  ],
+  "fox-couture": [
+    "Streetwear",
+    "Bold frames, relaxed layers and a fox with a taste for colour."
+  ],
+  "moss-island": [
+    "Living landscapes",
+    "Explore the tiny ecosystems growing on an island of moss."
+  ],
+  "renaissance-film": [
+    "Short film",
+    "Step back from the canvas and discover another world beyond the frame."
+  ]
+};
+const scenery: Record<string,string> = {
+ rotunda:"1b1b20 f5e4c6 534a53", "the-long-light":"f0e7d9 582e22 fca666", mire:"f4f1ea 151312 d89b98", odaline:"eee6db 39251d c39778", house:"172420 fbead2 57705a", "rann-mahal":"271709 fde8b6 985623", vesper:"f3ebd8 51161c 993848",ora:"080c15 b7ddff 25477a",dipt:"14372d ffe4ba 6f1118",hissy:"c5a9fc 38173b eb7993",aglow:"bac8ad 24351f e7b77f",tourage:"ffe294 58291b eb7b79",grana:"104c76 ffeab7 346354","last-train":"f0e5cf 291a13 e6ae52",holler:"a9e1df 151414 e2734e",windrose:"353aaa faf0ec 965dde",somata:"efd3d3 431823 b26cb2",splash:"141b66 ffe3a5 793142","hi-fire":"281713 ffe7d1 c33421",shizuku:"e5e8c9 18361f 9e9ade",coldfront:"f399ae 401233 ad5ace",coffee:"20150f f1d7b9 6f4a34",synapse:"230648 e7cfff 8b37ef",ondine:"faf0e8 482b2b e8b7ac",dyenn:"95c6e6 1c3224 f1cb87",glazier:"f3a4bb 491c21 f4ca62",oscilla:"dae5ec 112639 9aacae",concave:"e8a4b7 2b1924 d678a1",envoi:"102728 ffdcc5 78202e",etale:"173961 f9ecc8 6d98bc",heliotrope:"133c2a fef4dc 416f55",saanjh:"ecc8ae 582720 ac7768",otis:"0a0b13 f8dd61 2536c4",selene:"070b15 e9f5ff 34467b",naiade:"081717 51d2c4 14403c",glacier:"38271d f4e3c2 895831",fluxora:"210e0a fff1de e75e25",visor:"dde0ed 101425 a6a7bf",monsoon:"ced2bd 19260e 829167",aurora:"16434a ffedcc b87734",
+ "burger-stack":"17120b fdc869 683315","coffee-spiral-scroll":"241308 f3bd85 76401c","energy-fibres":"110e08 f4dcaa 68441c","fox-couture":"eee9de 5a2a13 e9824b","freight-services-hero":"f8f8f8 141e36 72b8c1",knitwear:"f6ece0 301c18 e4a392","moss-island":"deebe9 293d14 93b968","protein-bars":"b6a1d2 201024 f3bc65","renaissance-film":"ae140a fef3dc 501510","stone-mill-matcha":"f9f2e5 394320 a98c63"
+};
 const palettes = [
   ["#171512", "#f0dfb6", "#926239"],
   ["#251813", "#ffc582", "#c95721"],
@@ -54,15 +261,15 @@ const motifs = [
 ];
 export function defaults(item: CatalogItem): Copy {
   const [bgColor, accentColor, accentSecondary] =
-    palettes[(item.featuredRank - 1) % 10];
+    scenery[item.slug]?.split(" ").map(hex=>"#"+hex) ?? palettes[(item.featuredRank - 1) % 10];
   const sprig = item.slug === "sprig";
   return {
     brandTitle: item.title,
     headline: sprig ? "Rhubarb" : item.title,
-    eyebrow: sprig ? "Botanical soda · 01" : item.category,
+    eyebrow: sprig ? "Botanical soda · 01" : (intros[item.slug]?.[0] ?? item.category),
     subtitle: sprig
       ? "Bright rhubarb, pink peppercorn and a crisp sparkling finish."
-      : item.description,
+      : (intros[item.slug]?.[1] ?? item.description),
     primaryCta: sprig ? "Order a case" : "Get in touch",
     secondaryCta: sprig ? "Discover the blend" : "Explore",
     contactEmail: "hello@yourbrand.com",
@@ -173,5 +380,5 @@ export function templateSite(item: CatalogItem, changes: Copy = {}) {
  *{box-sizing:border-box}html{scroll-behavior:smooth}body{--paper:${c.bgColor};--ink:${ink(c.bgColor)};--key:${c.accentColor};--pop:${c.accentSecondary};margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 system-ui,sans-serif;overflow-wrap:anywhere}header,footer,.actions,nav{display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap}header,footer{padding:1.6rem 5vw;border-bottom:1px solid color-mix(in srgb,currentColor 18%,transparent)}b,h1,h2{font-family:${serif ? "Georgia,serif" : "Arial,sans-serif"};letter-spacing:-.065em;line-height:.99;margin:0}b{font-size:1.65rem}a{color:inherit;text-decoration:none}a:hover{text-decoration:underline}section{padding:6vw 5vw}main{overflow:clip;background:radial-gradient(ellipse at ${reverse ? 24 : 76}% 48%,color-mix(in srgb,var(--pop) 42%,transparent),transparent 49%);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;min-height:calc(100svh - 90px);padding:3vw 5vw;gap:3vw}article{min-width:0}small{letter-spacing:.13em;text-transform:uppercase;font:600 12px monospace;color:var(--key)}h1{font-size:clamp(44px,7.4vw,130px);margin:.2em 0}p{opacity:.82;max-width:48ch;margin:1.4em 0 2em}.actions{justify-content:start}.cta{display:inline-block;padding:13px 22px;border-radius:${seed % 3 === 2 ? "5px" : "50px"};font-weight:650;background:var(--key);color:${ink(c.accentColor)}}figure{margin:0;order:${reverse ? -1 : 1};position:relative}svg{width:100%;max-height:74svh;display:block;filter:drop-shadow(0 26px 16px #0002);animation:float 6s ease-in-out infinite alternate;transform-origin:center}@keyframes float{to{transform:translateY(-2%) rotate(${seed % 2 ? 4 : -5}deg)}}h2{font-size:clamp(36px,5vw,86px);margin-bottom:.6em}.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3vw}.cards article{border-top:1px solid;padding-top:24px}h3{font-size:1.45rem;margin:12px 0}#contact{background:var(--key);color:${ink(c.accentColor)}}#contact a{font-size:1.4rem;text-decoration:underline}
  @media(min-width:661px){${style}} header>*{min-width:0;max-width:100%}nav a,.actions a{max-width:100%}svg{overflow:visible}main{overflow:clip}
  @media(max-width:660px){main,.cards{grid-template-columns:100%}nav a:first-child{display:none}figure{order:0}svg{height:36vh}main{padding:32px 6vw}section{padding:42px 6vw}header{gap:12px}header .cta{padding:9px 14px;font-size:14px}}@media(prefers-reduced-motion:reduce){svg{animation:none}html{scroll-behavior:auto}}
- </style></head><body data-template="${item.slug}"><header><b>${c.brandTitle}</b><nav><a href="#highlights">${c.services}</a><a class="cta" href="#contact">${c.primaryCta}</a></nav></header><main><article><small>${c.eyebrow}</small><h1>${c.headline}</h1><p>${c.subtitle}</p><div class="actions"><a class="cta" href="#contact">${c.primaryCta}</a><a href="#highlights">${c.secondaryCta} ↓</a></div></article><figure>${art(shape, seed, c.brandTitle)}</figure></main><section id="highlights"><h2>${c.services}</h2><div class="cards">${[1, 2, 3].map((i) => "<article><small>0" + i + "</small><h3>" + c["service" + i] + "</h3><p>" + c["detail" + i] + "</p></article>").join("")}</div></section><section id="contact"><h2>${c.closing}</h2><a href="mailto:${mail}">${c.contactEmail}</a></section><footer>© ${c.brandTitle}<a href="#">↑</a></footer></body></html>`;
+ ${motionStyles}</style></head><body data-template="${item.slug}"><header><b>${c.brandTitle}</b><nav><a href="#highlights">${c.services}</a><a class="cta" href="#contact">${c.primaryCta}</a></nav></header><div class="journey"><main><article><div class="current"><small>${c.eyebrow}</small><h1>${c.headline}</h1><p>${c.subtitle}</p><div class="actions"><a class="cta" href="#contact">${c.primaryCta}</a><a href="#highlights">${c.secondaryCta} ↓</a></div></div>${[1,2,3].map(i=>`<div><small>0${i} / 03 · ${c.services}</small><h2>${c["service"+i]}</h2><p>${c["detail"+i]}</p><a class="cta" href="#contact">${c.primaryCta}</a></div>`).join("")}</article><figure>${art(shape, seed, c.brandTitle)}</figure></main></div><section id="highlights"><h2>${c.services}</h2><div class="cards">${[1, 2, 3].map((i) => "<article><small>0" + i + "</small><h3>" + c["service" + i] + "</h3><p>" + c["detail" + i] + "</p></article>").join("")}</div></section><section id="contact"><h2>${c.closing}</h2><a href="mailto:${mail}">${c.contactEmail}</a></section><footer>© ${c.brandTitle}<a href="#">↑</a></footer>${scripts}</body></html>`;
 }

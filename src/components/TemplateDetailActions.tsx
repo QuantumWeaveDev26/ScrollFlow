@@ -219,9 +219,7 @@ export function TemplateDetailActions({
   const frame = (full = false) => (
     <iframe
       title={full ? "Full website" : "Editable website"}
-      sandbox={
-        source ? "allow-scripts" : "allow-popups allow-popups-to-escape-sandbox"
-      }
+      sandbox="allow-scripts"
       style={{
         width: mobile ? "min(100%,390px)" : "100%",
         display: "block",
@@ -239,7 +237,7 @@ export function TemplateDetailActions({
       <div className="template-tools" style={{ marginTop: 18 }}>
         <strong style={{ marginRight: "auto" }}>
           {item.title} ·{" "}
-          {source ? "Original interactive design" : "Adapted layout"}
+          {source ? "Original interactive design" : "Rebuilt 3D scene"}
         </strong>
         <button
           className="btn-secondary btn-sm"

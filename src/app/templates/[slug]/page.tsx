@@ -90,7 +90,7 @@ export default async function TemplateDetailPage({
               </span>
             </div>
             <h1 className="st-section-title">{item.title}</h1>
-            <p className="st-lead" style={{ marginTop: 14 }}>{source ? "Original interactive design · Edit the text while keeping the original motion and assets." : "Adapted layout · Original animation source unavailable. The reference is not included in your website."}</p>
+            <p className="st-lead" style={{ marginTop: 14 }}>{source ? "Original interactive design · Edit the text while keeping the original motion and assets." : "Rebuilt 3D scene · Scroll in the preview to move the model. Original imagery and timing may differ."}</p>
           </div>
 
           <details style={{marginTop:16}}>

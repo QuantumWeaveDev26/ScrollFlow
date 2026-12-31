@@ -523,7 +523,7 @@ function ProceduralScene({ item }: { item: CatalogItem }) {
   );
 }
 
-function MiniSite({html,title}:{html:string;title:string}){
+function MiniSite({html,title,slug}:{html:string;title:string;slug?:string}){
  const ref=useRef<HTMLDivElement>(null)
  const [shown,show]=useState(false)
  useEffect(()=>{
@@ -537,8 +537,9 @@ function MiniSite({html,title}:{html:string;title:string}){
  observer.observe(el)
  return ()=>{observer.disconnect();visible.disconnect()}
  },[])
- return <div ref={ref} style={{width:"100%",height:"100%",overflow:"hidden",pointerEvents:"none"}} inert>
+ return <div ref={ref} style={{position:"relative",width:"100%",height:"100%",overflow:"hidden",pointerEvents:"none"}} inert>
  {shown&&<iframe aria-hidden="true" tabIndex={-1} title={title+" editable layout"} sandbox="" loading="lazy" srcDoc={html} style={{width:960,maxWidth:"none",height:"var(--height,560px)",border:0,transformOrigin:"0 0",transform:"scale(var(--scale,.35))",pointerEvents:"none"}}/>}
+ {shown&&slug&&<img alt="" loading="lazy" src={"/scene-previews/"+slug+".jpg"} style={{position:"absolute",inset:0,width:"100%",height:"100%",objectFit:"cover"}} onError={e=>{e.currentTarget.hidden=true}}/>}
  </div>
 }
 
@@ -551,7 +552,7 @@ export function PreviewArtwork({
   const [videoFailed, setVideoFailed] = useState(false);
 
   const demo=demoHtml(item.slug)
-  if(!reference && (demo||(item.kind==="templates" && !(item.githubUrl && !item.isCinematic))))return <MiniSite title={item.title} html={demo||templateSite(item)} />
+  if(!reference && (demo||(item.kind==="templates" && !(item.githubUrl && !item.isCinematic))))return <MiniSite slug={demo?undefined:item.slug} title={item.title} html={demo||templateSite(item)} />
   // Shaders always shine best with live procedural canvas (or R2 poster if loaded & static)
   if (item.kind === "shaders" && (animate || !item.posterUrl || posterFailed)) {
     return <ShaderCanvas item={item} animate={animate} />;
