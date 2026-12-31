@@ -73,6 +73,17 @@ try {
         ].includes(slug)
       )
         await p.screenshot({ path: "data/check-" + slug + ".jpg" });
+      for (const position of [0.5,0.99]) {
+        await frame.evaluate((percent)=>{
+          const main=document.querySelector("main"),track=main.parentElement;
+          scrollTo({top:track.offsetTop+percent*(track.offsetHeight-main.offsetHeight),behavior:"instant"});
+        },position);
+        await frame.waitForFunction(percent=>Math.abs(Number(document.querySelector("figure").dataset.progress)-percent)<.04,position);
+        if(process.env.CAPTURE){
+          await p.waitForTimeout(330);
+          await p.screenshot({path:"data/motion-"+slug+"-"+(position===.5?"mid":"end")+".jpg",quality:77});
+        }
+      }
       await p.locator("iframe").evaluate((f) => (f.style.width = "390px"));
       assert(
         await frame.evaluate(() => document.documentElement.scrollWidth <= 391),

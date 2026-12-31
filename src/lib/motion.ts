@@ -19,6 +19,20 @@ export const controller = String.raw`(() => {
     green = "#719442",
     red = "#d62d31",
     pink = "#ec88a8";
+  const ruler = document.createElement("canvas").getContext("2d");
+  ruler.font = "bold 100px Arial";
+  main.style.setProperty(
+    "--title-size",
+    Math.min(
+      23,
+      9100 / Math.max(1, ruler.measureText(head.toUpperCase()).width),
+    ) + "vw",
+  );
+  main.style.setProperty(
+    "--headline",
+    Math.min(6, 48 / Math.max(6, ...head.split(/\s+/).map((t) => t.length))) +
+      "vw",
+  );
   let seed =
     Array.from(tag).reduce((n, c) => 31 * n + c.charCodeAt(0), 17) >>> 0;
   const rnd = () =>
@@ -52,6 +66,53 @@ export const controller = String.raw`(() => {
     anim = [];
   let parent = model;
   const materials = new Map();
+  const organic = [
+    "grana",
+    "burger-stack",
+    "splash",
+    "tourage",
+    "coffee-spiral-scroll",
+    "monsoon",
+    "knitwear",
+    "moss-island",
+    "hi-fire",
+    "glazier",
+    "coldfront",
+    "dipt",
+    "stone-mill-matcha",
+    "house",
+    "last-train",
+    "envoi",
+    "rann-mahal",
+    "saanjh",
+  ].includes(tag);
+  function makeGrain() {
+    const field = document.createElement("canvas");
+    field.width = field.height = 512;
+    const ctx = field.getContext("2d");
+    ctx.fillStyle = "#ccc";
+    ctx.fillRect(0, 0, 512, 512);
+    let noise = 93;
+    for (let side = 8; side <= 512; side *= 2) {
+      const layer = document.createElement("canvas");
+      layer.width = layer.height = side;
+      const g = layer.getContext("2d"),
+        image = g.createImageData(side, side);
+      for (let j = 0; j < image.data.length; j += 4) {
+        noise = (Math.imul(noise, 1664525) + 1013904223) >>> 0;
+        image.data[j] = image.data[j + 1] = image.data[j + 2] = noise >>> 24;
+        image.data[j + 3] = 255;
+      }
+      g.putImageData(image, 0, 0);
+      ctx.globalAlpha = 0.33;
+      ctx.drawImage(layer, 0, 0, 512, 512);
+    }
+    const texture = new T.CanvasTexture(field);
+    texture.wrapS = texture.wrapT = T.RepeatWrapping;
+    texture.repeat.set(2, 2);
+    return texture;
+  }
+  const grain = organic ? makeGrain() : null;
   function mat(c) {
     if (typeof c !== "string") return c;
     if (!materials.has(c))
@@ -59,7 +120,10 @@ export const controller = String.raw`(() => {
         c,
         new T.MeshStandardMaterial({
           color: c,
-          roughness: 0.39,
+          roughness: organic ? 0.76 : 0.39,
+          bumpMap: grain,
+          bumpScale: 0.16,
+          ...(organic ? { map: grain } : {}),
           metalness: c === silver || c === gold ? 0.55 : 0.08,
         }),
       );
@@ -154,9 +218,9 @@ export const controller = String.raw`(() => {
     }
     let tex = new T.CanvasTexture(a);
     tex.colorSpace = T.SRGBColorSpace;
-    if (["sprig","hissy","coffee","dyenn"].includes(tag)) {
+    if (["sprig", "hissy", "coffee", "dyenn"].includes(tag)) {
       tex.wrapS = T.RepeatWrapping;
-      tex.offset.x = .5;
+      tex.offset.x = 0.5;
     }
     return new T.MeshStandardMaterial({ map: tex, roughness: 0.33 });
   }
@@ -335,7 +399,20 @@ export const controller = String.raw`(() => {
     });
   }
   function mountain(x, y, z, s, c) {
-    const m = mesh(new T.IcosahedronGeometry(s, 1), c, x, y, z);
+    const terrain = new T.IcosahedronGeometry(s, 16);
+    const points = terrain.attributes.position;
+    for (let i = 0; i < points.count; i++) {
+      const u = points.getX(i),
+        v = points.getY(i),
+        w = points.getZ(i);
+      const f =
+        1 +
+        0.1 * Math.sin(4 * u) * Math.sin(5 * w) +
+        0.035 * Math.sin(13 * u + 7 * v) * Math.cos(w * 14);
+      points.setXYZ(i, u * f, v * f, w * f);
+    }
+    terrain.computeVertexNormals();
+    const m = mesh(terrain, c, x, y, z);
     m.scale.y = 1.4;
     m.rotation.z = x;
     return m;
@@ -369,16 +446,251 @@ export const controller = String.raw`(() => {
     ball(0, -0.43, 0.975, 0.37, 0.084, 0.08, "#a64544");
     ball(0, -1.94, 0, 1.67, 0.89, 0.92, hair);
   }
+  // Softbox reflections in view space, without remote environment maps.
+  function polished(color, amount) {
+    const material = new T.MeshStandardMaterial({
+      color,
+      metalness: 0.68,
+      roughness: 0.24,
+    });
+    material.onBeforeCompile = (shader) => {
+      shader.uniforms.strength = { value: amount };
+      shader.fragmentShader =
+        "uniform float strength;\n" +
+        shader.fragmentShader.replace(
+          "#include <opaque_fragment>",
+          [
+            "vec3 r=reflect(-normalize(vViewPosition),normal);",
+            "float softbox=pow(max(0.,1.-abs(r.x+.55)),9.)+.62*pow(max(0.,1.-abs(r.x-.73)),19.);",
+            "outgoingLight+=strength*(vec3(.95,.87,.85)*softbox+vec3(.34,.38,.45)*max(0.,r.y));",
+            "#include <opaque_fragment>",
+          ].join("\n"),
+        );
+    };
+    return material;
+  }
+  function turned(profile, material) {
+    return mesh(
+      new T.LatheGeometry(
+        profile.map((pair) => new T.Vector2(...pair)),
+        96,
+      ),
+      material,
+      0,
+      0,
+      0,
+    );
+  }
+  function botanicalCan() {
+    const metal = polished("#bfb9b5", 1.1);
+    turned(
+      [
+        [0, -1.7],
+        [0.64, -1.7],
+        [0.695, -1.71],
+        [0.75, -1.64],
+        [0.81, -1.49],
+        [0.814, -1.42],
+        [0.814, 1.22],
+        [0.81, 1.32],
+        [0.77, 1.42],
+        [0.69, 1.54],
+        [0.67, 1.61],
+        [0.7, 1.655],
+        [0.67, 1.68],
+        [0, 1.68],
+      ],
+      metal,
+    );
+    for (const y of [1.66, -1.69])
+      ring(0, y, 0, 0.68, 0.036, metal).rotation.x = P / 2;
+    ring(0, 1.694, 0.11, 0.18, 0.043, metal).rotation.x = P / 2;
+    const a = document.createElement("canvas");
+    a.width = 1536;
+    a.height = 864;
+    const g = a.getContext("2d");
+    g.fillStyle = "#a8284b";
+    g.fillRect(0, 0, a.width, a.height);
+    g.fillStyle = "#f7e3c1";
+    g.beginPath();
+    g.ellipse(768, 443, 283, 413, 0, 0, tau);
+    g.fill();
+    g.lineWidth = 9;
+    g.strokeStyle = "#7e3341";
+    g.stroke();
+    for (let i = 0; i < 28; i++) {
+      g.save();
+      g.translate(751, 617);
+      g.rotate((rnd() - 0.49) * 1.2);
+      g.fillStyle = ["#bf3754", "#6a8637", "#4e5528", "#a93839"][i % 4];
+      const h = 180 + rnd() * 260;
+      g.fillRect(-11, -h, 22, h);
+      g.fillStyle = i % 2 ? "#839742" : "#435125";
+      g.beginPath();
+      g.ellipse(0, -h, 28, 60, 0.21, 0, tau);
+      g.fill();
+      g.restore();
+    }
+    g.fillStyle = "#f7d4b6";
+    g.beginPath();
+    g.arc(846, 586, 149, 0, tau);
+    g.fill();
+    for (let i = 0; i < 11; i++) {
+      g.fillStyle = i % 2 ? "#bd294c" : "#d85457";
+      g.beginPath();
+      g.moveTo(846, 586);
+      g.arc(
+        846,
+        586,
+        134,
+        (i * tau) / 11 + 0.018,
+        ((i + 1) * tau) / 11 - 0.018,
+      );
+      g.fill();
+    }
+    for (let i = 0; i < 15500; i++) {
+      g.fillStyle = i % 2 ? "#fff5" : "#3412";
+      g.fillRect(rnd() * 1536, rnd() * 864, 1 + rnd() * 4, 2 + rnd() * 3);
+    }
+    g.textAlign = "center";
+    g.fillStyle = "#401025";
+    g.font = "bold 62px Georgia";
+    g.fillText(brand, 768, 154, 323);
+    g.fillStyle = "#fff2db";
+    g.font = "bold italic 53px Georgia";
+    g.fillText(head, 768, 816, 380);
+    const map = new T.CanvasTexture(a);
+    map.colorSpace = T.SRGBColorSpace;
+    map.wrapS = T.RepeatWrapping;
+    map.offset.x = 0.5;
+    const paper = polished("#ffffff", 0.29);
+    paper.map = map;
+    paper.metalness = 0.08;
+    mesh(
+      new T.CylinderGeometry(0.817, 0.817, 2.66, 96, 1, true),
+      paper,
+      0,
+      -0.086,
+      0,
+    );
+    const dew = polished("#aaa3a4", 0.96);
+    dew.transparent = true;
+    dew.opacity = 0.56;
+    const beads = new T.InstancedMesh(new T.SphereGeometry(1, 8, 6), dew, 360);
+    const at = new T.Object3D();
+    repeat(360, (i, a) => {
+      const r = 0.006 + 0.027 * Math.pow(rnd(), 4);
+      at.position.set(
+        0.82 * Math.cos(a),
+        rnd() * 2.7 - 1.4,
+        0.82 * Math.sin(a),
+      );
+      at.scale.set(r, r * 1.23, r);
+      at.updateMatrix();
+      beads.setMatrixAt(i, at.matrix);
+    });
+    parent.add(beads);
+    const mirror = model.clone();
+    mirror.scale.y = -1;
+    mirror.position.y = -2.74;
+    mirror.traverse((o) => {
+      if (o.material) {
+        o.material = o.material.clone();
+        o.material.transparent = true;
+        o.material.opacity = 0.16;
+        o.material.depthWrite = false;
+      }
+    });
+    scene.add(mirror);
+    const surface = group(0, -1.1, 0);
+    parent = surface;
+    repeat(9, (i, a) => {
+      const water = new T.MeshPhysicalMaterial({
+        color: "#ffe0ee",
+        roughness: 0.09,
+        metalness: 0.13,
+        transparent: true,
+        opacity: 0.44 - i * 0.04,
+      });
+      const ripple = ring(0, 0, 0, 0.85 + i * 0.17, 0.016, water);
+      let pos = ripple.geometry.attributes.position;
+      for (let j = 0; j < pos.count; j++) {
+        const u = pos.getX(j),
+          v = pos.getY(j);
+        pos.setZ(
+          j,
+          pos.getZ(j) + 0.035 * Math.sin(u * 7 + i) * Math.sin(v * 10),
+        );
+      }
+      ripple.geometry.computeVertexNormals();
+      ripple.rotation.x = P / 2;
+      anim.push((p, t) => {
+        ripple.position.y = 0.04 * Math.sin(t * 4 + i * 0.76 + p * 38);
+        ripple.scale.setScalar(0.92 + 0.04 * Math.sin(t + a));
+      });
+    });
+    parent = model;
+    anim.push((p, t) => {
+      mirror.rotation.y = root.rotation.y;
+      mirror.rotation.z = -root.rotation.z;
+      surface.rotation.x = 0.083;
+      surface.scale.setScalar(1 + 0.23 * Math.sin(p * P));
+      mirror.position.y = -2.74 - root.position.y;
+    });
+  }
+  function deck() {
+    const wood = polished("#6b3827", 0.21);
+    const plate = box(0, 0, 0, 1.16, 3.15, 0.13, label(head, "#882659"));
+    plate.rotation.z = 0;
+    for (const d of [-1, 1]) {
+      cyl(0, d * 1.56, 0, 0.58, 0.14, wood).rotation.x = P / 2;
+      box(0, d * 1.18, 0.15, 0.7, 0.24, 0.18, silver);
+      for (const k of [-1, 1])
+        cyl(0.47 * k, d * 1.18, 0.27, 0.195, 0.16, white).rotation.z = P / 2;
+    }
+    scatter(18, silver);
+    roll = -1.12;
+    tilt = 0.23;
+    yaw = tau;
+  }
+  function bottle() {
+    turned(
+      [
+        [0, -2],
+        [0.55, -2],
+        [0.62, -1.95],
+        [0.64, -1.82],
+        [0.64, 0.34],
+        [0.61, 0.55],
+        [0.5, 0.73],
+        [0.3, 0.93],
+        [0.21, 1.04],
+        [0.18, 2.06],
+        [0, 2.06],
+      ],
+      polished("#111910", 0.49),
+    );
+    const wrap = label(brand, "#f8e6c6", "#41131b");
+    wrap.map.wrapS = T.RepeatWrapping;
+    wrap.map.offset.x = 0.5;
+    cyl(0, -0.78, 0, 0.647, 1.39, wrap);
+    cyl(0, 1.72, 0, 0.222, 0.89, "#691425");
+    ring(0, 2, 0, 0.22, 0.034, gold).rotation.x = P / 2;
+    roll = -0.36;
+    yaw = tau;
+    tilt = 0.05;
+  }
   let tilt = 0.12,
     yaw = 1.2,
     roll = 0.07,
     zoom = 0.16;
   switch (tag) {
     case "sprig":
-      can("#b93c61");
-      scatter(24, pink);
-      roll = -0.24;
+      botanicalCan();
+      tilt = 0.085;
+      roll = 0;
       yaw = tau;
+      zoom = 0.02;
       break;
     case "hissy":
       repeat(5, (i) => {
@@ -438,12 +750,6 @@ export const controller = String.raw`(() => {
       yaw = tau;
       zoom = 0.46;
       break;
-    case "splash":
-      pie();
-      tilt = 0.87;
-      scatter(16, red, 1.6);
-      yaw = 4;
-      break;
     case "tourage":
       repeat(11, (i) => {
         let k = i - 5;
@@ -476,6 +782,10 @@ export const controller = String.raw`(() => {
       ball(0.8, 0.62, 0.2, 0.24, 0.12, 0.26, gold);
       tilt = 1.07;
       break;
+    case "splash":
+      scatter(36, "#bb5326", 1.5);
+      roll = 0.19;
+      yaw = 4;
     case "burger-stack":
       [
         "#c97631",
@@ -515,7 +825,10 @@ export const controller = String.raw`(() => {
         anim.push(
           (p) =>
             (m.position.y =
-              (i - 2.4) * (0.34 + 0.46 * Math.sin(p * P)) +
+              (i - 2.4) *
+                (0.34 +
+                  0.46 *
+                    (tag === "splash" ? Math.sin(p * P) : Math.pow(1 - p, 2))) +
               (i === 5 ? 0.21 : 0)),
         );
       });
@@ -528,10 +841,7 @@ export const controller = String.raw`(() => {
       scatter(25, green, 1.6);
       break;
     case "vesper":
-      disc(2, 0.16, 0, white);
-      ball(0, 0.27, 0, 1.54, 0.3, 0.95, "#632819");
-      repeat(8, (i) => box((i - 3.5) * 0.3, 0.54, 0, 0.044, 0.05, 1.2, dark));
-      tilt = 1;
+      bottle();
       break;
     case "dyenn":
       disc(1.37, 1.93, 0, label(brand, "#87603c"));
@@ -579,8 +889,10 @@ export const controller = String.raw`(() => {
       }
       yaw = tau;
       break;
-    case "holler":
     case "concave":
+      deck();
+      break;
+    case "holler":
     case "protein-bars": {
       let n = tag === "protein-bars" ? 7 : 1;
       repeat(n, (i) => {
@@ -603,26 +915,56 @@ export const controller = String.raw`(() => {
       scatter(16, gold);
       break;
     }
-    case "rotunda":
-      repeat(14, (i, a) => {
-        let m = box(
-          4 * Math.sin(a),
-          0,
-          4 * Math.cos(a) - 3,
-          1.67,
-          2.1,
-          0.1,
-          label(i % 2 ? head : brand, ["#394553", "#a96952", "#667f62"][i % 3]),
-        );
-        m.rotation.y = a;
-        anim.push((p) => {
-          let b = a + p * 3;
-          m.position.set(4 * Math.sin(b), 0, 4 * Math.cos(b) - 3);
-          m.rotation.y = b;
+    case "rotunda": {
+      // Curved interior display walls. Travel down the axis before levelling out.
+      const slides = [
+        "#1f445e",
+        "#874636",
+        "#617751",
+        "#584a71",
+        "#998261",
+        "#394d4d",
+      ].map((color, i) => {
+        const art = label(i % 2 ? brand : head, color);
+        const ctx = art.map.image.getContext("2d");
+        ctx.globalCompositeOperation = "screen";
+        repeat(29, (j, a) => {
+          ctx.fillStyle = j % 2 ? "#ffd59820" : "#ace4ff12";
+          ctx.beginPath();
+          ctx.arc(
+            512 + 460 * Math.cos(a),
+            180 + 220 * Math.sin(a * 3 + i),
+            45 + 55 * rnd(),
+            0,
+            tau,
+          );
+          ctx.fill();
         });
+        const material = new T.MeshBasicMaterial({
+          map: art.map,
+          side: T.DoubleSide,
+        });
+        return material;
       });
+      repeat(7, (row) =>
+        repeat(14, (i, a) => {
+          const panel = mesh(
+            new T.PlaneGeometry(1.72, 1.56),
+            slides[(i + row * 3) % 6],
+            4 * Math.sin(a),
+            row * 1.64 - 4.92,
+            4 * Math.cos(a),
+          );
+          panel.rotation.y = a + P;
+        }),
+      );
+      disc(4, -0.01, -5.74, gold);
       yaw = 0;
+      roll = 0;
+      tilt = 0;
+      zoom = 0;
       break;
+    }
     case "the-long-light": {
       box(0, 0, 0, 3.95, 2.85, 0.15, dark);
       repeat(8, (i) => {
@@ -709,22 +1051,54 @@ export const controller = String.raw`(() => {
       tilt = 0.32;
       zoom = 0.49;
       break;
-    case "selene":
-      ball(0, 0.36, 0, 1.63, 1.63, 1.63, "#2964a1");
-      repeat(55, (i, a) =>
-        ball(
-          1.52 * Math.cos(a),
-          rnd() * 1.12 - 0.5,
-          1.52 * Math.sin(a),
-          0.24,
-          0.21,
-          0.23,
-          i % 2 ? white : green,
-        ),
+    case "selene": {
+      const surface = document.createElement("canvas");
+      surface.width = 1024;
+      surface.height = 512;
+      const g = surface.getContext("2d");
+      g.fillStyle = "#10305b";
+      g.fillRect(0, 0, 1024, 512);
+      repeat(19, () => {
+        let x = rnd() * 1024,
+          y = rnd() * 450;
+        repeat(180, () => {
+          x += rnd() * 23 - 11;
+          y += rnd() * 18 - 9;
+          g.fillStyle = rnd() > 0.5 ? "#648071" : "#98946a";
+          g.beginPath();
+          g.arc(x, y, 2 + rnd() * 11, 0, tau);
+          g.fill();
+        });
+      });
+      repeat(125, (i) => {
+        let x = rnd() * 1024,
+          y = rnd() * 512;
+        g.strokeStyle = "#f5fbff44";
+        g.lineWidth = 1 + rnd() * 5;
+        g.beginPath();
+        g.moveTo(x, y);
+        g.bezierCurveTo(x - 35, y + 21, x + 91, y - 52, x + 120, y);
+        g.stroke();
+      });
+      const tex = new T.CanvasTexture(surface);
+      tex.colorSpace = T.SRGBColorSpace;
+      const planet = ball(
+        0,
+        0,
+        0,
+        1.62,
+        1.62,
+        1.62,
+        new T.MeshStandardMaterial({ map: tex }),
       );
-      scatter(37, white, 0.38);
-      yaw = 3;
+      anim.push((p) => (planet.position.y = -2.45 + 3.5 * Math.sin(p * 2.1)));
+      repeat(165, () => {
+        const r = 0.006 + rnd() * 0.015;
+        ball(rnd() * 14 - 7, rnd() * 8 - 2, -3, r, r, r, white);
+      });
+      yaw = 1.4;
       break;
+    }
     case "glacier":
       repeat(16, (i, a) => {
         let m = parts(Math.cos(a) * 2, Math.sin(a) * 1.85, rnd(), () => {
@@ -829,7 +1203,14 @@ export const controller = String.raw`(() => {
         stone ? white : "#ca875f",
         stone ? white : tag === "otis" ? "#b45123" : dark,
       );
-      if (["visor", "fluxora", "mire"].includes(tag)) {
+      if (tag === "mire") {
+        for (const x of [-0.46, 0.46])
+          ball(x, 0.39, 1.12, 0.4, 0.26, 0.11, polished("#37101c", 0.25));
+        line([-0.13, 0.39, 1.11], [0.13, 0.39, 1.11], 0.04, gold);
+        model.rotation.y = -0.32;
+      }
+      if (["visor", "fluxora"].includes(tag)) {
+        model.rotation.y = tag === "visor" ? 0.55 : -0.62;
         box(0, 0.38, 1.08, 2.21, 0.79, 0.55, tag === "visor" ? silver : dark);
         box(
           0,
@@ -850,9 +1231,12 @@ export const controller = String.raw`(() => {
       break;
     }
     case "fox-couture":
-      portrait("#d7742b", white);
+      portrait("#d7742b", "#bd5f2b");
+      ball(0, -0.16, 1.12, 0.58, 0.39, 0.49, white);
+      ball(0, -0.09, 1.59, 0.155, 0.115, 0.09, dark);
+      ball(0, -1.86, 0, 1.59, 0.93, 0.91, white);
       for (let j of [-1, 1]) {
-        cyl(j * 0.76, 1.51, 0, 0.02, 1.26, "#dc7326", 0.49).rotation.z =
+        cyl(j * 0.76, 1.51, 0, 0.02, 1.5, "#dc7326", 0.49).rotation.z =
           -j * 0.48;
         box(j * 0.46, 0.43, 1.13, 0.87, 0.45, 0.11, "#e85c12");
       }
@@ -926,12 +1310,22 @@ export const controller = String.raw`(() => {
       yaw = 0.19;
       break;
     case "freight-services-hero":
+      for (const [x, y, c] of [
+        [1.32, -1.62, "#6a7179"],
+        [2.92, -1.62, "#c04919"],
+        [1.32, -0.44, "#8e806a"],
+      ]) {
+        box(x, y, 0, 1.54, 1.13, 1.16, c);
+        repeat(9, (i) =>
+          box(x - 0.69 + i * 0.17, y, 0.59, 0.044, 1.09, 0.044, dark),
+        );
+      }
       box(-1.16, -1.34, 0, 2.41, 0.85, 1.3, "#0699a3");
       for (let j of [-1, 1])
         cyl(-1.16 + j * 0.79, -1.74, 0.6, 0.45, 0.3, dark).rotation.x = P / 2;
       line([-1.4, -1, 0], [1.03, 2, 0], 0.17, dark);
       let cargo = box(1.03, 0.93, 0, 1.52, 1.25, 1.24, label(brand, "#17487b"));
-      anim.push((p) => (cargo.position.y = 1.25 - 2.34 * p));
+      anim.push((p) => (cargo.position.y = 1.25 - 0.38 * p));
       yaw = 0.41;
       break;
     case "renaissance-film":
@@ -945,7 +1339,18 @@ export const controller = String.raw`(() => {
           0.26,
           label(i % 2 ? brand : head, i % 2 ? "#802308" : "#431e11", gold),
         );
-        anim.push((p) => (m.position.z = 6 - 14 * p - i * 2));
+        const frameMat = polished("#b17928", 0.55);
+        for (const k of [-1, 1]) {
+          const rail = new T.Mesh(cube, frameMat);
+          rail.position.set(k * 0.49, 0, 0.55);
+          rail.scale.set(0.028, 1, 0.2);
+          m.add(rail);
+          const edge = new T.Mesh(cube, frameMat);
+          edge.position.set(0, k * 0.49, 0.55);
+          edge.scale.set(1, 0.035, 0.2);
+          m.add(edge);
+        }
+        anim.push((p) => (m.position.z = 4 - 14 * p - i * 2));
       });
       yaw = 0.04;
       break;
@@ -959,6 +1364,10 @@ export const controller = String.raw`(() => {
     dy = 0,
     visible = true,
     frame = 0;
+  const [scale, push, arc, lift] = (document.body.dataset.shot || "1,0,0,0")
+    .split(",")
+    .map(Number);
+  let distance = 9;
   function resize() {
     let w = host.clientWidth,
       h = host.clientHeight;
@@ -966,7 +1375,7 @@ export const controller = String.raw`(() => {
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
-    camera.position.z = 9 / Math.min(1, w / h);
+    distance = 9 / Math.min(1, w / h);
   }
   function scroll() {
     target = Math.min(
@@ -991,15 +1400,45 @@ export const controller = String.raw`(() => {
       panels[step].classList.remove("current");
       panels[next].classList.add("current");
       step = next;
-      main.dataset.step = String(step);
+      if (step) main.dataset.step = String(step);
+      else delete main.dataset.step;
     }
     root.rotation.set(
       tilt + Math.sin(p * P) * 0.28 + dy,
       Math.sin(t) * 0.16 + dx + p * yaw,
       roll + Math.sin(p * tau) * 0.16,
     );
-    root.scale.setScalar(1 + zoom * Math.sin(P * p));
+    const wave = Math.sin(P * p);
+    const angle = arc * Math.sin(tau * p) * 0.39;
+    const radius = distance - push * wave;
+    camera.position.set(
+      radius * Math.sin(angle),
+      lift * wave * 2,
+      radius * Math.cos(angle),
+    );
+    camera.lookAt(0, 0, 0);
+    root.scale.setScalar(
+      (camera.aspect > 1.19 ? scale : Math.min(1, scale)) * (1 + zoom * wave),
+    );
+    const meter = main.querySelector(".marks");
+    if (meter) main.style.setProperty("--done", (100 * p).toFixed(1) + "%");
+    const dial = main.querySelector(".dial strong");
+    if (dial) dial.textContent = "0" + (step + 1);
     root.position.y = Math.sin(t * 1.6) * 0.08;
+    if (tag === "rotunda") {
+      const entry = Math.min(1, p * 2.1);
+      const angle = (entry * P) / 2;
+      camera.position.set(0, 3.7 - 4.1 * entry, 1.3 * entry);
+      camera.lookAt(
+        0,
+        camera.position.y - Math.cos(angle),
+        camera.position.z - Math.sin(angle) - 0.0001,
+      );
+      camera.fov = 86 - entry * 21;
+      camera.updateProjectionMatrix();
+      root.scale.setScalar(1);
+      root.rotation.set(0, p * P * 0.93 + dx, 0);
+    }
     for (const fn of anim) fn(p, t);
     renderer.render(scene, camera);
     host.dataset.progress = p.toFixed(3);
