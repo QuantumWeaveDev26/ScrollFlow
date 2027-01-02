@@ -31,6 +31,9 @@ export async function POST(req: Request) {
   if (
     !item ||
     !copy ||
+    Array.isArray(copy) ||
+    Object.values(copy).some((value) => typeof value !== "string") ||
+    (copy.photo && copy.photo.length > 16000) ||
     !Object.keys(originalCopy(item, source)).every(
       (k) => typeof copy[k] === "string" && copy[k].length <= 1800,
     ) ||
@@ -58,6 +61,10 @@ export async function POST(req: Request) {
       original: !!source,
       motion: !source,
       template: item.slug,
+      enquiries:
+        !source && ["contact", "booking"].includes(copy.enquiries)
+          ? copy.enquiries
+          : false,
       names: ["index"],
     }),
   );

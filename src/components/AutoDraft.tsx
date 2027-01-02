@@ -8,15 +8,18 @@ export function AutoDraft() {
   const router = useRouter();
   const [status, notify] = useState("");
   const [job, setJob] = useState<AbortController>();
+  const [pending, resume] = useState(false);
   const [values, setValues] = useState<Record<string, string>>({});
   useEffect(() => {
     try {
+      resume(!!sessionStorage.getItem("sf-pending"));
       setValues(JSON.parse(sessionStorage.getItem("sf-start") || "{}") || {});
     } catch {}
   }, []);
   function change(name: string, value: string) {
     const next = { ...values, [name]: value };
     setValues(next);
+    resume(false);
     try {
       sessionStorage.setItem("sf-start", JSON.stringify(next));
     } catch {}
@@ -45,11 +48,14 @@ export function AutoDraft() {
       description.trim(),
       exact.brandTitle?.trim() && "Business name: " + exact.brandTitle.trim(),
       goal && "Website goal: " + goal,
+      exact.audience && "Customers: " + exact.audience,
+      exact.language && "Write the website in " + exact.language,
     ]
       .filter(Boolean)
       .join("\n");
     const controller = new AbortController();
     setJob(controller);
+    resume(false);
     try {
       const draft = await prepareDraft(
         TEMPLATES,
@@ -72,6 +78,7 @@ export function AutoDraft() {
             ? err.message
             : "Please retry.",
       );
+      resume(!!sessionStorage.getItem("sf-pending"));
       setJob(undefined);
     }
   }
@@ -149,8 +156,40 @@ export function AutoDraft() {
           </label>
           <details>
             <summary style={{ cursor: "pointer" }}>
-              Choose a design or add your own wording (optional)
+              Design, audience, language and exact wording (optional)
             </summary>
+            <label>
+              Who are your customers?
+              <input
+                className="field-input"
+                {...bind("audience")}
+                maxLength={110}
+                placeholder="Families in my neighbourhood"
+              />
+            </label>
+            <label>
+              Website language
+              <select
+                className="field-input"
+                style={{ colorScheme: "dark" }}
+                {...bind("language")}
+              >
+                <option value="">Use my language</option>
+                {[
+                  "English",
+                  "Hindi",
+                  "Kannada",
+                  "Tamil",
+                  "Telugu",
+                  "Malayalam",
+                  "Marathi",
+                  "Spanish",
+                  "French",
+                ].map((v) => (
+                  <option key={v}>{v}</option>
+                ))}
+              </select>
+            </label>
             <label style={{ display: "grid", marginTop: 14 }}>
               Design
               <select
@@ -192,7 +231,11 @@ export function AutoDraft() {
             </div>
           </details>
           <button className="btn-primary" style={{ justifySelf: "start" }}>
-            {job ? "Creating your preview…" : "Create my preview →"}
+            {job
+              ? "Creating your preview…"
+              : pending
+                ? "Resume my preview →"
+                : "Create my preview →"}
           </button>
         </fieldset>
         <div role="status" style={{ marginTop: 14 }}>
@@ -205,6 +248,8 @@ export function AutoDraft() {
             className="btn-secondary btn-sm"
             onClick={() => {
               setValues({});
+              resume(false);
+              sessionStorage.removeItem("sf-pending");
               notify("");
               try {
                 sessionStorage.removeItem("sf-start");

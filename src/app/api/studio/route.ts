@@ -1,3 +1,4 @@
+import { poll, queueDraft } from "@/lib/draftQueue";
 import { studioAllowed, takeSlot } from "@/lib/studioAccess";
 const fields =
   "name, layout (orbit for animated tech, editorial for elegant, grid for stores, center for minimal), label (use the business category), headline, intro, button, services (section title), service1, detail1, service2, detail2, service3, detail3, aboutTitle, story, question1, answer1, question2, answer2, closing, art (choose loaf for bakeries, flower for organic brands, wave for creative businesses or orbit for technology), palette (integer: 0 dark mint, 1 amber, 2 green, 3 violet, 4 white), accent (optional hex color)";
@@ -23,8 +24,7 @@ export async function POST(req: Request) {
     Response.json({ error }, { status });
   if (!key) return fail("Start the local AI studio using start-ai.ps1.", 503);
   if (!studioAllowed(req)) return fail("Unrecognized studio origin.", 403);
-  if (!takeSlot("ai", 12))
-    return fail("Generation limit reached. Retry in a minute.", 429);
+
   if (Number(req.headers.get("content-length")) > 32000)
     return fail("Brief is too long.", 413);
   const raw = await req.text();
@@ -32,6 +32,10 @@ export async function POST(req: Request) {
   const input = await Promise.resolve()
     .then(() => JSON.parse(raw))
     .catch(() => null);
+  if (typeof input?.ticket === "string")
+    return poll(input.ticket, input.cancel === true);
+  if (!takeSlot("ai", 12))
+    return fail("Generation limit reached. Retry in a minute.", 429);
   if (
     typeof input?.prompt !== "string" ||
     !input.prompt.trim() ||
@@ -165,77 +169,85 @@ export async function POST(req: Request) {
     (edit
       ? "Return ONLY changed fields. Preserve everything else. For service or FAQ edits return the complete group."
       : "Write ALL required fields. Keep headline under 9 words, story under 50 words and other values under 22 words. Use distinct, specific service names.");
-  try {
-    const signal = AbortSignal.any([req.signal, AbortSignal.timeout(180000)]);
-    for (let attempt = 0; attempt < 2; attempt++) {
-      const res = await fetch(
-        (process.env.STUDIO_MODEL_URL || "http://127.0.0.1:18479") +
-          "/v1/chat/completions",
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: "Bearer " + key,
-          },
-          signal,
-          body: JSON.stringify({
-            model: "local",
-            temperature: attempt ? 0.2 : 0.55,
-            max_tokens: 1450,
-            response_format: {
-              type: "json_object",
-              schema: {
-                type: "object",
-                properties: copyOnly
-                  ? Object.fromEntries(
-                      copyKeys.map((k) => [k, { type: "string" }]),
-                    )
-                  : { ...properties, ...extras },
-                required: copyOnly
-                  ? copyKeys
-                  : [
-                      ...(edit ? [] : keys.slice(0, -1)),
-                      ...Object.keys(extras),
-                    ],
-                additionalProperties: false,
-              },
+  const generate = async (abort: AbortSignal) => {
+    try {
+      const signal = AbortSignal.any([abort, AbortSignal.timeout(180000)]);
+      for (let attempt = 0; attempt < 2; attempt++) {
+        const res = await fetch(
+          (process.env.STUDIO_MODEL_URL || "http://127.0.0.1:18479") +
+            "/v1/chat/completions",
+          {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: "Bearer " + key,
             },
-            messages: [
-              {
-                role: "system",
-                content: copyOnly
-                  ? "Write only website copy for the business in the brief. Use their language. Return JSON with name (brand), label (category), headline (up to 7 words), intro (one sentence), button (short contact action), secondary (short link to highlights), services (section heading), three distinct service titles with matching detail sentences, and closing (contact heading). Do not invent prices, contact details, metrics, reviews or guarantees. Keep each field under 20 words."
-                  : system,
+            signal,
+            body: JSON.stringify({
+              model: "local",
+              temperature: attempt ? 0.2 : 0.55,
+              max_tokens: 1450,
+              response_format: {
+                type: "json_object",
+                schema: {
+                  type: "object",
+                  properties: copyOnly
+                    ? Object.fromEntries(
+                        copyKeys.map((k) => [k, { type: "string" }]),
+                      )
+                    : { ...properties, ...extras },
+                  required: copyOnly
+                    ? copyKeys
+                    : [
+                        ...(edit ? [] : keys.slice(0, -1)),
+                        ...Object.keys(extras),
+                      ],
+                  additionalProperties: false,
+                },
               },
-              { role: "user", content: raw },
-            ],
-          }),
-        },
-      );
-      if (!res.ok)
-        return fail(
-          "Model busy or project too large. Try a shorter brief.",
-          503,
+              messages: [
+                {
+                  role: "system",
+                  content: copyOnly
+                    ? (input.existing
+                        ? "Follow the edit request using the provided existing text. Preserve all unrelated content. Translate all copy when asked. "
+                        : "") +
+                      "Write only website copy for the business in the brief. Use their language. Return JSON with name (brand), label (category), headline (up to 7 words), intro (one sentence), button (short contact action), secondary (short link to highlights), services (section heading), three distinct service titles with matching detail sentences, and closing (contact heading). Do not invent prices, contact details, metrics, reviews or guarantees. Keep each field under 20 words."
+                    : system,
+                },
+                { role: "user", content: raw },
+              ],
+            }),
+          },
         );
-      const content = (await res.json()).choices[0].message.content;
-      try {
-        const plan = JSON.parse(content);
-        if (
-          plan &&
-          Object.keys(plan).length &&
-          (edit ||
-            ["name", "headline", "intro", "service1"].every(
-              (k) => typeof plan[k] === "string" && plan[k].trim(),
-            ))
-        )
-          return Response.json({ plan });
-      } catch {}
+        if (!res.ok)
+          return fail(
+            "Model busy or project too large. Try a shorter brief.",
+            503,
+          );
+        const content = (await res.json()).choices[0].message.content;
+        try {
+          const plan = JSON.parse(content);
+          if (
+            plan &&
+            Object.keys(plan).length &&
+            (edit ||
+              ["name", "headline", "intro", "service1"].every(
+                (k) => typeof plan[k] === "string" && plan[k].trim(),
+              ))
+          )
+            return Response.json({ plan });
+        } catch {}
+      }
+      return fail("The model produced an incomplete design. Try again.", 422);
+    } catch {
+      return fail(
+        "Generation timed out or the model is offline. Retry shortly.",
+        503,
+      );
     }
-    return fail("The model produced an incomplete design. Try again.", 422);
-  } catch {
-    return fail(
-      "Generation timed out or the model is offline. Retry shortly.",
-      503,
-    );
-  }
+  };
+  return copyOnly && input.background === true
+    ? queueDraft(generate)
+    : generate(req.signal);
 }

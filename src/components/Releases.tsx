@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 type Build = { id: string; name: string; created: number };
 type State = {
+  activity?: { views: number; leads: number };
   sites: { site: string; current: string | null }[];
   builds: Build[];
   versions: Build[];
@@ -202,6 +203,12 @@ export function Releases({ latest, busy }: { latest?: string; busy: boolean }) {
           {site && (
             <>
               <div>
+                {data.activity && (
+                  <p>
+                    Last 30 days · {data.activity.views} page loads ·{" "}
+                    {data.activity.leads} requests
+                  </p>
+                )}
                 Inbox · latest {data.inbox.length}{" "}
                 <button
                   className="btn-secondary btn-sm"
@@ -218,6 +225,21 @@ export function Releases({ latest, busy }: { latest?: string; busy: boolean }) {
                       {new Date(m.created).toLocaleString()}
                     </summary>
                     <p style={{ whiteSpace: "pre-wrap" }}>{m.details}</p>
+                    <a
+                      className="btn-secondary btn-sm"
+                      href={
+                        "mailto:" +
+                        encodeURIComponent(m.email) +
+                        "?subject=" +
+                        encodeURIComponent(
+                          m.kind === "appointment"
+                            ? "Your appointment request"
+                            : "Your website enquiry",
+                        )
+                      }
+                    >
+                      Reply by email
+                    </a>
                     {m.total > 0 && "₹" + m.total}
                   </details>
                 ))}

@@ -1,4 +1,5 @@
 "use client";
+import { command, editable } from "@/lib/siteTools";
 import { useEffect, useRef, useState } from "react";
 import type { CatalogItem } from "@/data/catalog";
 import { templateSite, type Copy } from "@/lib/templateSite";
@@ -44,7 +45,101 @@ export function TemplateDetailActions({
   const { favorites, toggleFavorite, user, loading } = useAuth();
   const [copy, setCopy] = useState(() => originalCopy(item, source));
   const [locked, keep] = useState<string[]>([]);
-  const [before, remember] = useState<Copy>();
+  const [history, past] = useState<Copy[]>([]),
+    [future, ahead] = useState<Copy[]>([]);
+  const [picking, pick] = useState(false),
+    [request, ask] = useState(""),
+    [scope, target] = useState("all");
+  const dragged = useRef(0),
+    last = useRef({ key: "", time: 0 });
+  const preview = useRef<HTMLIFrameElement>(null);
+  function update(next: Copy, key = "") {
+    if (
+      !key ||
+      key !== last.current.key ||
+      Date.now() - last.current.time > 900
+    )
+      past((h) => [...h.slice(-29), copy]);
+    last.current = { key, time: Date.now() };
+    ahead([]);
+    setCopy(next);
+    release(undefined);
+    notify("");
+  }
+  function move(from: number, to: number) {
+    if (!from || from === to) return;
+    const order = [1, 2, 3];
+    order.splice(to - 1, 0, ...order.splice(from - 1, 1));
+    const next = { ...copy };
+    order.forEach((v, i) => {
+      for (const k of ["service", "detail"]) next[k + (i + 1)] = copy[k + v];
+    });
+    update(next);
+    dragged.current = 0;
+  }
+  type Target = { key: string; x: number; y: number; w: number; h: number };
+  const [rects, place] = useState<Target[]>([]);
+  function editField(key: string) {
+    if (!Object.hasOwn(labels, key)) return;
+    const input = document.getElementById(
+      "site-" + key,
+    ) as HTMLInputElement | null;
+    input?.closest("details")?.setAttribute("open", "");
+    input?.scrollIntoView({ block: "center" });
+    input?.focus();
+    input?.select();
+  }
+  useEffect(() => {
+    if (!picking) return;
+    function select(e: MessageEvent) {
+      if (e.source !== preview.current?.contentWindow) return;
+      if (e.data?.kind === "sf-select") editField(e.data.key);
+      if (e.data?.kind === "sf-fields" && Array.isArray(e.data.fields)) {
+        place(
+          e.data.fields
+            .slice(0, 40)
+            .filter(
+              (r: Target) =>
+                r &&
+                Object.hasOwn(labels, r.key) &&
+                [r.x, r.y, r.w, r.h].every(Number.isFinite),
+            ),
+        );
+      }
+    }
+    window.addEventListener("message", select);
+    return () => window.removeEventListener("message", select);
+  }, [picking]);
+  async function photo(file?: File) {
+    if (!file) return;
+    try {
+      if (!/^image\/(jpeg|png|webp)$/.test(file.type) || file.size > 8000000)
+        throw Error();
+      const image = await createImageBitmap(file);
+      if (image.width > image.height * 5 || image.height > image.width * 5) {
+        image.close();
+        throw Error();
+      }
+      const canvas = document.createElement("canvas"),
+        scale = Math.min(1, 480 / Math.max(image.width, image.height));
+      canvas.width = Math.max(1, image.width * scale);
+      canvas.height = Math.max(1, image.height * scale);
+      canvas
+        .getContext("2d")!
+        .drawImage(image, 0, 0, canvas.width, canvas.height);
+      image.close();
+      for (const q of [0.84, 0.65, 0.45, 0.28, 0.14]) {
+        const src = canvas.toDataURL("image/webp", q);
+        if (src.length <= 15500) {
+          update({ ...copy, photo: src });
+          return;
+        }
+      }
+      throw Error();
+    } catch {
+      notify("Try a smaller JPG, PNG or WebP photo under 8 MB.");
+    }
+  }
   const [brief, write] = useState("");
   const [note, notify] = useState("");
   const [busy, lock] = useState(false);
@@ -103,7 +198,13 @@ export function TemplateDetailActions({
         if (stopped || !edit || edit.templateSlug !== item.slug) return;
         const saved = edit.templateCopy || edit;
         const content = originalCopy(item, source);
-        for (const key of Object.keys(content))
+        for (const key of [
+          ...Object.keys(content),
+          "photo",
+          "whatsapp",
+          "enquiries",
+          "speed",
+        ])
           if (typeof saved[key] === "string") content[key] = saved[key];
         setCopy(content);
         keep(edit.templateLocks || []);
@@ -135,7 +236,13 @@ export function TemplateDetailActions({
       const id = crypto.randomUUID();
       const next = design ? { ...design.copy } : copy;
       if (design)
-        for (const key of Object.keys(next)) {
+        for (const key of [
+          ...Object.keys(next),
+          "photo",
+          "whatsapp",
+          "enquiries",
+          "speed",
+        ]) {
           if (
             !["bgColor", "accentColor", "accentSecondary"].includes(key) &&
             typeof copy[key] === "string"
@@ -202,6 +309,28 @@ export function TemplateDetailActions({
       document.getElementById("site-contactEmail")?.focus();
       return;
     }
+    if (
+      action === "build" &&
+      copy.whatsapp &&
+      !/^[1-9]\d{7,14}$/.test(copy.whatsapp)
+    ) {
+      notify("Check your WhatsApp phone number and country code.");
+      return;
+    }
+    if (action === "ai" && request.trim()) {
+      try {
+        const direct = command(request, copy);
+        if (direct) {
+          update(direct);
+          ask("");
+          notify("Change applied. Use Undo to go back.");
+          return;
+        }
+      } catch (e) {
+        notify((e as Error).message);
+        return;
+      }
+    }
     lock(true);
     notify(
       action === "ai" ? "Writing copy for " + item.title + "…" : "Saving…",
@@ -216,7 +345,22 @@ export function TemplateDetailActions({
             : "template-build";
       const body =
         action === "ai"
-          ? { prompt: brief, copyOnly: true }
+          ? {
+              prompt: request.trim() || brief,
+              copyOnly: true,
+              ...(request.trim()
+                ? {
+                    existing: Object.fromEntries(
+                      Object.entries(copy).filter(
+                        ([k]) =>
+                          Object.hasOwn(labels, k) && k !== "contactEmail",
+                      ),
+                    ),
+                    instruction:
+                      "Edit the existing copy as requested. Preserve the meaning, brand and all unrelated fields. Return translated text in the requested language.",
+                  }
+                : {}),
+            }
           : action === "save"
             ? {
                 templateSlug: item.slug,
@@ -235,10 +379,34 @@ export function TemplateDetailActions({
       if (r.status === 401 && action !== "ai") return openDraft(action);
       if (!r.ok) throw Error(data.error || "Please try again.");
       if (action === "ai") {
-        const next = mergeCopy(copy, data.plan, locked);
+        const only: Record<string, string[]> = {
+          intro: [
+            "headline",
+            "subtitle",
+            "eyebrow",
+            "primaryCta",
+            "secondaryCta",
+          ],
+          services: [
+            "services",
+            "service1",
+            "detail1",
+            "service2",
+            "detail2",
+            "service3",
+            "detail3",
+          ],
+          closing: ["closing"],
+        };
+        const next = mergeCopy(copy, data.plan, [
+          ...locked,
+          ...Object.keys(copy).filter(
+            (k) => only[scope] && !only[scope].includes(k),
+          ),
+        ]);
         if (!source) await inspectLayout(templateSite(item, next));
-        remember(copy);
-        setCopy(next);
+        update(next);
+        ask("");
         notify("Copy updated. Review the wording before publishing.");
       } else if (action === "save") {
         notify("Draft saved to your account.");
@@ -266,7 +434,7 @@ export function TemplateDetailActions({
       onChange: (
         e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>,
       ) => {
-        setCopy({ ...copy, [key]: e.target.value });
+        update({ ...copy, [key]: e.target.value }, key);
         notify("");
       },
     };
@@ -307,7 +475,8 @@ export function TemplateDetailActions({
         border: 0,
         background: copy.bgColor,
       }}
-      srcDoc={html}
+      ref={full ? undefined : preview}
+      srcDoc={picking && !full && !source ? editable(html) : html}
     />
   );
   return (
@@ -349,9 +518,47 @@ export function TemplateDetailActions({
         </button>
       </div>
       <div className="template-tools" style={{ marginBlock: 18 }}>
-        <strong style={{ marginRight: "auto" }}>
-          Review your preview and edit the text below.
-        </strong>
+        <strong style={{ marginRight: "auto" }}>Review your website</strong>
+        {!source && (
+          <button
+            className="btn-secondary btn-sm"
+            aria-pressed={picking}
+            onClick={() => {
+              place([]);
+              pick(!picking);
+            }}
+          >
+            {picking ? "Finish selecting text" : "Click to edit text"}
+          </button>
+        )}
+        <button
+          className="btn-secondary btn-sm"
+          disabled={!history.length || busy}
+          onClick={() => {
+            ahead([copy, ...future]);
+            setCopy(history[history.length - 1]);
+            past(history.slice(0, -1));
+            last.current.key = "";
+            release(undefined);
+            notify("");
+          }}
+        >
+          Undo
+        </button>
+        <button
+          className="btn-secondary btn-sm"
+          disabled={!future.length || busy}
+          onClick={() => {
+            past([...history, copy]);
+            setCopy(future[0]);
+            ahead(future.slice(1));
+            last.current.key = "";
+            release(undefined);
+            notify("");
+          }}
+        >
+          Redo
+        </button>
         <a className="btn-primary btn-sm" href="#publish-step">
           Go to publishing ↓
         </a>
@@ -383,36 +590,167 @@ export function TemplateDetailActions({
           style={{ border: 0, minWidth: 0, padding: 0 }}
         >
           <label>
-            Write with AI
+            What would you like to change?
             <textarea
+              className="field-textarea"
+              value={request}
+              maxLength={1800}
+              onChange={(e) => ask(e.target.value)}
+              placeholder="Change the headline to Fresh every morning, or translate the page into Hindi"
+            />
+          </label>
+          <div className="template-tools">
+            {!source && (
+              <select
+                className="field-input"
+                style={{ colorScheme: "dark" }}
+                value={scope}
+                aria-label="Edit section"
+                onChange={(e) => target(e.target.value)}
+              >
+                <option value="all">Whole page</option>
+                <option value="intro">Introduction only</option>
+                <option value="services">Highlights only</option>
+                <option value="closing">Closing only</option>
+              </select>
+            )}
+            <button
+              disabled={!request.trim() && !brief.trim()}
+              className="btn-primary btn-sm"
+              onClick={() => perform("ai")}
+            >
+              {request.trim() ? "Apply changes" : "Rewrite from my brief"}
+            </button>
+          </div>
+          <details>
+            <summary>Business description</summary>
+            <textarea
+              aria-label="Business description"
               className="field-textarea"
               value={brief}
               maxLength={2000}
               onChange={(e) => write(e.target.value)}
-              placeholder="Describe your brand, customers and services. AI will fill in the text and keep this design."
             />
-          </label>
-          <div className="template-tools">
-            <button
-              disabled={!brief.trim()}
-              className="btn-primary btn-sm"
-              onClick={() => perform("ai")}
-            >
-              Write website copy
-            </button>
-            {before && (
-              <button
-                className="btn-secondary btn-sm"
-                onClick={() => {
-                  setCopy(before);
-                  remember(undefined);
-                  notify("");
-                }}
-              >
-                Undo AI
-              </button>
-            )}
-          </div>
+          </details>
+          {!source && (
+            <details>
+              <summary>Customer enquiries & WhatsApp</summary>
+              <div className="template-fields">
+                <label>
+                  Hosted contact form
+                  <select
+                    className="field-input"
+                    style={{ colorScheme: "dark" }}
+                    value={copy.enquiries || "off"}
+                    onChange={(e) =>
+                      update({ ...copy, enquiries: e.target.value })
+                    }
+                  >
+                    <option value="contact">Enquiries</option>
+                    <option value="booking">Appointment requests</option>
+                    <option value="off">Email link only</option>
+                  </select>
+                </label>
+                <small>
+                  After publishing, requests appear in your website inbox.
+                  Confirm appointments by email.
+                </small>
+                <label>
+                  WhatsApp number with country code
+                  <input
+                    className="field-input"
+                    type="tel"
+                    value={copy.whatsapp || ""}
+                    placeholder="919876543210"
+                    onChange={(e) =>
+                      update(
+                        {
+                          ...copy,
+                          whatsapp: e.target.value
+                            .replace(/\D/g, "")
+                            .slice(0, 15),
+                        },
+                        "whatsapp",
+                      )
+                    }
+                  />
+                </label>
+              </div>
+            </details>
+          )}
+          {!source && item.slug !== "sprig" && (
+            <details>
+              <summary>Photos, animation & section order</summary>
+              <div className="template-fields">
+                <label>
+                  Highlight photo
+                  <input
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    onChange={(e) => photo(e.target.files?.[0])}
+                  />
+                </label>
+                {copy.photo && (
+                  <button
+                    className="btn-secondary btn-sm"
+                    onClick={() => update({ ...copy, photo: "" })}
+                  >
+                    Remove photo
+                  </button>
+                )}
+                <label>
+                  Scroll length
+                  <select
+                    className="field-input"
+                    style={{ colorScheme: "dark" }}
+                    value={copy.speed || "normal"}
+                    onChange={(e) => update({ ...copy, speed: e.target.value })}
+                  >
+                    <option value="short">Quick</option>
+                    <option value="normal">Original</option>
+                    <option value="long">Cinematic</option>
+                  </select>
+                </label>
+                <small>
+                  Drag highlights or use the arrows to change their order.
+                </small>
+                {[1, 2, 3].map((i) => (
+                  <div
+                    className="template-tools"
+                    key={i}
+                    draggable
+                    onDragStart={() => (dragged.current = i)}
+                    onDragEnd={() => (dragged.current = 0)}
+                    onDragOver={(e) => e.preventDefault()}
+                    onDrop={(e) => {
+                      e.preventDefault();
+                      move(dragged.current, i);
+                    }}
+                  >
+                    <span style={{ flex: 1, overflowWrap: "anywhere" }}>
+                      {copy["service" + i]}
+                    </span>
+                    <button
+                      className="btn-secondary btn-sm"
+                      aria-label={"Move highlight " + i + " up"}
+                      disabled={i === 1}
+                      onClick={() => move(i, i - 1)}
+                    >
+                      ↑
+                    </button>
+                    <button
+                      className="btn-secondary btn-sm"
+                      aria-label={"Move highlight " + i + " down"}
+                      disabled={i === 3}
+                      onClick={() => move(i, i + 1)}
+                    >
+                      ↓
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </details>
+          )}
           {source ? (
             <>
               <small>
@@ -492,7 +830,39 @@ export function TemplateDetailActions({
             {note ||
               "Edit the text directly or write it with AI. Layout and motion stay fixed."}
           </p>
-          {frame()}
+          <div
+            style={{
+              position: "relative",
+              overflow: "hidden",
+              width: mobile ? "min(100%,390px)" : "100%",
+              margin: "auto",
+              borderRadius: 12,
+            }}
+          >
+            {frame()}
+            {picking &&
+              rects.map((r, i) => (
+                <button
+                  key={r.key + i}
+                  type="button"
+                  title={"Edit " + labels[r.key]}
+                  aria-label={"Edit " + labels[r.key]}
+                  onClick={() => editField(r.key)}
+                  style={{
+                    position: "absolute",
+                    left: r.x * 100 + "%",
+                    top: r.y * 100 + "%",
+                    width: r.w * 100 + "%",
+                    height: r.h * 100 + "%",
+                    border: "1px dashed #20c5ba",
+                    background: "#20c5ba12",
+                    cursor: "text",
+                    padding: 0,
+                    borderRadius: 3,
+                  }}
+                />
+              ))}
+          </div>
         </div>
       </div>
       <dialog

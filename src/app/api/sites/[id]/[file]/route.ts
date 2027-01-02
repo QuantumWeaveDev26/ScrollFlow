@@ -32,8 +32,15 @@ async function handle(req: Request, ctx: Ctx) {
     if (req.method === "GET") {
       if (!/^[a-z0-9-]+\.(html|js|css|png|webm|obj)$/.test(file))
         return reject();
-      const data = await readFile(path.join(dir, "public", file));
+      let data = await readFile(path.join(dir, "public", file));
       const report = file==="index.html" ? JSON.parse(await readFile(path.join(dir,"report.json"),"utf8")) : {};
+      if(live && file==="index.html"){
+        registry(db=>db.prepare("INSERT INTO visits VALUES(?,date('now'),1) ON CONFLICT(site,day) DO UPDATE SET views=views+1").run(id))
+        if(report.enquiries){
+          const link='<a class="sf-form" href="/connect/'+id+'">'+(report.enquiries==='booking'?'Request an appointment':'Send an enquiry')+'</a>'
+          data=Buffer.from(data.toString().replace('<!--sf-inbox-->',()=>link))
+        }
+      }
       const original=report.original===true;
       const motion = report.template && report.motion===true ? data.toString().match(/<script>([\s\S]*?)<\/script>/)?.[1] : undefined;
       const policy = motion ? "sandbox allow-scripts; default-src 'none'; script-src '"+threeHash+"' 'sha256-"+createHash("sha256").update(motion).digest("base64")+"'" : "";
@@ -50,7 +57,7 @@ async function handle(req: Request, ctx: Ctx) {
         headers: {
           "Content-Type": types[file.split(".")[1]],
           "Content-Security-Policy":
-            motion ? policy+"; style-src"+stylePolicy+"; base-uri 'none'; frame-ancestors 'none'; form-action 'none'" :
+            motion ? policy+"; img-src data:; style-src"+stylePolicy+"; base-uri 'none'; frame-ancestors 'none'; form-action 'none'" :
             original ?
             "sandbox allow-scripts; default-src 'none'; script-src 'unsafe-inline' blob: https://cdn.jsdelivr.net https://unpkg.com https://www.gstatic.com; worker-src blob:; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src data: https://fonts.gstatic.com https://raw.githubusercontent.com; connect-src data: blob: https://raw.githubusercontent.com https://cdn.jsdelivr.net https://unpkg.com https://www.gstatic.com; img-src data: blob: https://raw.githubusercontent.com; media-src blob: https://raw.githubusercontent.com; frame-ancestors 'none'; base-uri 'none'; form-action 'none'" :
             "default-src 'none'; script-src 'self'; style-src 'self'" +

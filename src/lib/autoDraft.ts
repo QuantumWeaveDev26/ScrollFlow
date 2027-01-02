@@ -26,7 +26,9 @@ export function mergeCopy(source: Copy, plan: Copy, locked: string[] = []) {
   return next;
 }
 const topics: [RegExp, string][] = [
-  [/\b(florist|flowers?|wellness|spa|yoga|beauty|skincare|clinic)\b/i, "ora"],
+  [/\b(watch|watches|timepiece|horology)\b/i, "ora"],
+  [/\b(hospital|clinic|doctor|medical|healthcare)\b/i, "somata"],
+  [/\b(florist|flowers?|wellness|spa|yoga|beauty|skincare)\b/i, "envoi"],
   [/\b(architect\w*|interior\w*|real estate|property)\b/i, "house"],
   [/\b(soda|drinks?|beverage|juice|sparkling|kombucha)\b/i, "sprig"],
   [/\b(bakery|bread|pastr\w*|cakes?)\b/i, "bakery-tour"],
@@ -117,27 +119,98 @@ export async function prepareDraft(
     : ranked(items, brief);
   if (!candidates.length) throw Error("Choose an available template.");
   status("Writing the headline, services and calls to action…");
-  const response = await fetch("/api/studio", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    signal,
-    body: JSON.stringify({
-      prompt: brief,
-      copyOnly: true,
-      brand: exact.brandTitle,
-      headline: exact.headline,
-    }),
+  const body = JSON.stringify({
+    prompt: brief,
+    copyOnly: true,
+    background: true,
+    brand: exact.brandTitle,
+    headline: exact.headline,
   });
-  const data = await response.json();
+  const request = (body: string, signal?: AbortSignal) =>
+    fetch("/api/studio", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      signal,
+      body,
+    });
+  let ticket = "";
+  try {
+    const cached = JSON.parse(sessionStorage.getItem("sf-pending") || "null");
+    if (cached?.body === body) ticket = cached.ticket;
+  } catch {}
+  let response = await request(
+    ticket ? JSON.stringify({ ticket }) : body,
+    signal,
+  );
+  let data = await response.json();
+  if (response.status === 410 && ticket) {
+    sessionStorage.removeItem("sf-pending");
+    throw Error(
+      "The previous draft expired. Your answers are saved. Create a new preview.",
+    );
+  }
+  if (response.status === 202) {
+    ticket = data.ticket || ticket;
+    sessionStorage.setItem("sf-pending", JSON.stringify({ body, ticket }));
+    const cancel = () => {
+      sessionStorage.removeItem("sf-pending");
+      void request(JSON.stringify({ ticket, cancel: true })).catch(() => {});
+    };
+    signal.addEventListener("abort", cancel, { once: true });
+    try {
+      while (response.status === 202) {
+        status(
+          data.state === "waiting"
+            ? "Waiting for the next available writer…"
+            : "Writing your website. You can refresh and resume in this tab.",
+        );
+        await new Promise((done) => setTimeout(done, 1800));
+        signal.throwIfAborted();
+        response = await request(JSON.stringify({ ticket }), signal);
+        data = await response.json();
+      }
+      sessionStorage.removeItem("sf-pending");
+    } finally {
+      signal.removeEventListener("abort", cancel);
+    }
+  }
   if (!response.ok) throw Error(data.error || "Could not write the draft.");
   const results = [];
   for (const [i, t] of candidates.entries()) {
     status("Checking " + t.title + " on mobile, tablet and desktop…");
     const copy = mergeCopy(defaults(t), data.plan);
+    copy.enquiries = /Website goal: Book appointments/i.test(brief)
+      ? "booking"
+      : "off";
+    if (exact.whatsapp) copy.whatsapp = exact.whatsapp.replace(/\D/g, "");
     for (const k of ["brandTitle", "headline", "contactEmail", "primaryCta"])
       if (exact[k]?.trim()) copy[k] = exact[k].trim();
     try {
-      const penalty = await inspectLayout(templateSite(t, copy), signal);
+      let penalty = await inspectLayout(templateSite(t, copy), signal);
+      if (
+        penalty > 3 &&
+        !exact.headline?.trim() &&
+        /[:|–—]/.test(copy.headline)
+      ) {
+        status("Checking a shorter headline on small screens…");
+        const shorter = {
+          ...copy,
+          headline: copy.headline.split(/[:|–—]/)[0].trim(),
+        };
+        if (
+          shorter.headline.length >= 6 &&
+          !/\b(and|to|in|for|or|the|with|of|a|your)$/i.test(shorter.headline)
+        ) {
+          const score = await inspectLayout(
+            templateSite(t, shorter),
+            signal,
+          ).catch(() => Infinity);
+          if (score < penalty) {
+            copy.headline = shorter.headline;
+            penalty = score;
+          }
+        }
+      }
       results.push({ slug: t.slug, copy, score: penalty + i * 4 });
     } catch (e) {
       if (signal.aborted || selected) throw e;
@@ -147,6 +220,7 @@ export async function prepareDraft(
     throw Error(
       "No layout passed. Shorten the headline or choose another template.",
     );
+  signal.throwIfAborted();
   const best = results.sort((a, b) => a.score - b.score)[0];
   return {
     ...best,

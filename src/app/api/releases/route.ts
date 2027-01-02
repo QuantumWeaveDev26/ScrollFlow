@@ -36,7 +36,19 @@ export async function GET(req: Request) {
           .all(site)
       : [];
     return Response.json(
-      { sites, builds, versions, inbox },
+      {
+        sites,
+        builds,
+        versions,
+        inbox,
+        activity: site
+          ? db
+              .prepare(
+                "SELECT COALESCE(sum(views),0) AS views,(SELECT count(*) FROM inbox WHERE site=? AND created>=unixepoch(date('now','-29 days'))*1000) AS leads FROM visits WHERE site=? AND day>=date('now','-29 days')",
+              )
+              .get(site, site)
+          : null,
+      },
       { headers: { "Cache-Control": "private, no-store" } },
     );
   });

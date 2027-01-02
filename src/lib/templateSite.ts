@@ -1,3 +1,4 @@
+import {enhance} from "./siteTools";
 import {sprigSite} from "./sprig";
 import { chapters } from "./chapters";
 import { direction } from "./direction";
@@ -352,6 +353,10 @@ function art(shape: string, seed: number, brand: string) {
   return `<svg aria-hidden="true" viewBox="0 0 520 520"><defs><linearGradient id="metal" x2="1" y2=".65"><stop stop-color="var(--pop)"/><stop offset=".48" stop-color="var(--key)"/><stop offset="1" stop-color="var(--pop)"/></linearGradient><linearGradient id="foil"><stop stop-color="#79767a"/><stop offset=".24" stop-color="#fff"/><stop offset=".8" stop-color="#959298"/><stop offset="1" stop-color="#fdfcff"/></linearGradient></defs>${motif}</svg>`;
 }
 export function templateSite(item: CatalogItem, changes: Copy = {}) {
+ const copy={...defaults(item),...changes}
+ return enhance(renderTemplate(item,changes),copy,item.slug)
+}
+function renderTemplate(item: CatalogItem, changes:Copy) {
   const initial = defaults(item),
     c: Copy = {};
   for (const k of Object.keys(initial)) {

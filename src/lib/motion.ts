@@ -3581,6 +3581,44 @@ export const controller = String.raw`(() => {
   host.append(renderer.domElement);
   resize();
   scroll();
+    // An uploaded product gets its own lit, pointer-controlled display.
+    const photo=document.querySelector(".sf-photo");
+    if(photo){
+      const setupPhoto=()=>{
+        if(!photo.naturalWidth)return;
+        const holder=photo.parentElement;
+        const mesh=new T.Mesh(new T.BoxGeometry(1.95*photo.naturalWidth/photo.naturalHeight,1.95,.036),new T.MeshPhysicalMaterial({roughness:.3,clearcoat:.35}));
+        const texture=new T.Texture(photo);
+        texture.colorSpace=T.SRGBColorSpace;texture.needsUpdate=true;
+        mesh.material.map=texture;
+        const studio=new T.Scene(),lens=new T.PerspectiveCamera(38,1,.01,20);
+        lens.position.z=3.25;
+        studio.add(mesh,new T.HemisphereLight(0xffffff,0xebe6dc,2.45));
+        const key=new T.DirectionalLight(0xfff7ee,1.1);
+        key.position.set(1,2,3);studio.add(key);
+        const view=new T.WebGLRenderer({alpha:true,antialias:true});
+        const canvas=view.domElement;
+        canvas.setAttribute("aria-hidden","true");
+        const ratio=photo.naturalWidth/photo.naturalHeight;
+        lens.aspect=ratio;lens.updateProjectionMatrix();
+        view.setSize(Math.round(900*Math.min(1,ratio)),Math.round(900/Math.max(1,ratio)),false);
+        const show=(x,y)=>{
+          mesh.rotation.set(-y*.13,x*.2,0);
+          key.position.x=1+x*2;
+          view.render(studio,lens);
+        };
+        show(0,0);holder.append(canvas);holder.classList.add("lit");
+        holder.addEventListener("pointermove",e=>{
+          if(reduce.matches)return;
+          const r=canvas.getBoundingClientRect();
+          show((e.clientX-r.left)/r.width*2-1,(e.clientY-r.top)/r.height*2-1);
+        });
+        holder.addEventListener("pointerleave",()=>show(0,0));
+        canvas.addEventListener("webglcontextlost",()=>holder.classList.remove("lit"));
+      };
+      const startPhoto=()=>{try{setupPhoto()}catch{/* Keep the static photo on low-memory devices. */}};
+      if(photo.complete)startPhoto();else photo.addEventListener("load",startPhoto,{once:true});
+    }
   function firstPaint(){
     draw(0);
     host.classList.add("ready");

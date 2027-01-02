@@ -17,6 +17,7 @@ export function registry<T>(fn: (db: DatabaseSync) => T) {
     db.exec(`PRAGMA busy_timeout=3000;
  CREATE TABLE IF NOT EXISTS builds(id TEXT PRIMARY KEY, owner TEXT, name TEXT, created INTEGER);
  CREATE INDEX IF NOT EXISTS owned ON builds(owner,created);
+ CREATE TABLE IF NOT EXISTS visits(site TEXT,day TEXT,views INTEGER,PRIMARY KEY(site,day));
  CREATE TABLE IF NOT EXISTS releases(site TEXT PRIMARY KEY, owner TEXT, current TEXT);
  CREATE TABLE IF NOT EXISTS versions(site TEXT, build TEXT, released INTEGER, PRIMARY KEY(site,build));
  CREATE TABLE IF NOT EXISTS inbox(id TEXT PRIMARY KEY,site TEXT,build TEXT,created INTEGER,kind TEXT,email TEXT,details TEXT,total INTEGER);
