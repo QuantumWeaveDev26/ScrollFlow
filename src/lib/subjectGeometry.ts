@@ -19,10 +19,12 @@ export const subjectGeometry = String.raw`
     const assembly=group();
     const architectural=["saanjh","house","aurora"].includes(tag);
     const pastry=["dipt","splash","tourage","last-train","coldfront","shizuku","grana"].includes(tag);
+    const soft=["ondine","odaline","coldfront","shizuku","aurora","concave"].includes(tag);
+    const satin=tag==="stone-mill-matcha";
     const skin=new T.MeshStandardMaterial({
       map:tex,roughness:tag==="shizuku"?.26:.8,emissiveMap:tex,
-      emissive:0xffffff,emissiveIntensity:.41,color:0xababab,
-      side:T.DoubleSide,alphaTest:.3,bumpMap:tex,bumpScale:pastry?.042:.012
+      emissive:0xffffff,emissiveIntensity:soft?.64:satin?.19:.41,color:soft?0x929292:satin?0xc2c2c2:0xababab,
+      side:T.DoubleSide,alphaTest:.3,bumpMap:tex,bumpScale:soft||satin?(pastry?.066:.023):(pastry?.042:.012)
     });
     if(tag==="heliotrope" && data.marble){
       const [front,profile,rightSide,opening]=await Promise.all(data.marble.map(async ink=>{

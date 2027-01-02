@@ -1,3 +1,4 @@
+import { reviewPlan } from "@/lib/reviewPlan";
 import { poll, queueDraft } from "@/lib/draftQueue";
 import { studioAllowed, takeSlot } from "@/lib/studioAccess";
 const fields =
@@ -277,6 +278,7 @@ export async function POST(req: Request) {
   const generate = async (abort: AbortSignal) => {
     try {
       const signal = AbortSignal.any([abort, AbortSignal.timeout(180000)]);
+      let issues: string[] = [];
       for (let attempt = 0; attempt < 2; attempt++) {
         const res = await fetch(
           (process.env.STUDIO_MODEL_URL || "http://127.0.0.1:18479") +
@@ -333,6 +335,17 @@ export async function POST(req: Request) {
                 },
               },
               messages: [
+                ...(issues.length
+                  ? [
+                      {
+                        role: "system",
+                        content:
+                          "Correct the following fields: " +
+                          issues.join(", ") +
+                          ". Write customer-facing copy, not instructions. Avoid repeated text, invented figures, and placeholders. Give direct FAQ answers.",
+                      },
+                    ]
+                  : []),
                 {
                   role: "system",
                   content: compact
@@ -393,6 +406,10 @@ export async function POST(req: Request) {
               plan: { object: plan.object, tone: plan.tone },
             });
           Object.assign(plan, fixed);
+          if (!media && !edit && !input.existing && !limited) {
+            issues = reviewPlan(plan, fixed, input.prompt, simpleEnglish);
+            if (issues.length) continue;
+          }
           if (!copyOnly && visual && Array.isArray(plan?.scene?.elements)) {
             // Decode compact model choices into the existing editable scene format.
             const layers = [

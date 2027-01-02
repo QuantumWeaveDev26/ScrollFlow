@@ -140,6 +140,41 @@ export function TemplateDetailActions({
       notify("Try a smaller JPG, PNG or WebP photo under 8 MB.");
     }
   }
+  const [photography, enablePhotography] = useState(false);
+  useEffect(() => {
+    if (!user || source || item.slug === "sprig") return;
+    const controller = new AbortController();
+    fetch("/api/product-photo", { signal: controller.signal })
+      .then((r) => r.json())
+      .then((data) => {
+        if (!controller.signal.aborted)
+          enablePhotography(data.enabled === true);
+      })
+      .catch(() => {});
+    return () => controller.abort();
+  }, [user, source, item.slug]);
+  async function generatePhoto() {
+    lock(true);
+    notify("Creating your product photo…");
+    try {
+      const r = await fetch("/api/product-photo", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ description: artPrompt.trim() }),
+      });
+      const result = await r.json();
+      if (!r.ok) throw Error(result.error);
+      if (currentCopy.current !== copy) {
+        notify("Your design changed. The previous photo was kept.");
+        return;
+      }
+      update({ ...copy, photo: result.photo });
+    } catch (e) {
+      notify(e instanceof Error ? e.message : "Photo generation failed.");
+    } finally {
+      lock(false);
+    }
+  }
   const [artPrompt, describeArt] = useState("");
   const currentCopy = useRef(copy);
   currentCopy.current = copy;
@@ -737,6 +772,24 @@ export function TemplateDetailActions({
                 >
                   Generate branded mockup
                 </button>
+                {user && photography && (
+                  <>
+                    <small>
+                      Photo generation sends only the product description to the
+                      configured image service.
+                    </small>
+                    <button
+                      type="button"
+                      className="btn-secondary btn-sm"
+                      disabled={
+                        busy || !artPrompt.trim() || artPrompt.length > 600
+                      }
+                      onClick={generatePhoto}
+                    >
+                      Generate product photo
+                    </button>
+                  </>
+                )}
                 {copy.photo && (
                   <button
                     className="btn-secondary btn-sm"

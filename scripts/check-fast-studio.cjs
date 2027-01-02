@@ -11,9 +11,28 @@ const origin = "http://127.0.0.1:3227",
         k,
         k === "scene"
           ? { sky: "sand", elements: ["sun", "star", "ridge", "tree"] }
-          : "Test",
+          : k === "headline"
+            ? schema.required.includes("service1")
+              ? "Fresh goods"
+              : "Create a website for Main Street"
+            : k === "name"
+              ? "Main Street"
+              : k.startsWith("detail")
+                ? "Distinct " + k
+                : "Test",
       ]),
     );
+    if (plan.service2 === "Test") plan.service2 = "Studio";
+    if (plan.service3 === "Test") plan.service3 = "Consulting";
+    if (buf.includes("review-fixture")) {
+      const retry = JSON.parse(buf).messages.some((m) =>
+        m.content.includes("Correct the following fields"),
+      );
+      if (!retry) {
+        plan.detail1 = "Guaranteed 95% growth";
+        plan.detail3 = plan.detail2;
+      }
+    }
     res.end(
       JSON.stringify({
         choices: [{ message: { content: JSON.stringify(plan) } }],
@@ -86,6 +105,7 @@ mock.listen(18488, "127.0.0.1", async () => {
       prompt:
         "Create a website for Main Street, a bakery with bread, pastries and cakes. Invite customers to enquire.",
     });
+    assert.equal(business.headline, "Bread & Pastries");
     assert.equal(business.name, "Main Street");
     assert.equal(business.answer1, "Bread, Pastries, Cakes.");
     assert.deepEqual(
@@ -95,6 +115,9 @@ mock.listen(18488, "127.0.0.1", async () => {
       }),
       { intro: "Hello there" },
     );
+    const reviewed = await build({ prompt: "review-fixture", copyOnly: true });
+    assert.equal(reviewed.detail1, "Distinct detail1");
+    assert.notEqual(reviewed.detail3, reviewed.detail2);
     const { scene } = await build({});
     assert.equal(scene.elements.length, 4);
     assert.equal(scene.elements[2].shape, "ridge");

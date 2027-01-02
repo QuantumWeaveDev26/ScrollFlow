@@ -80,8 +80,8 @@ export function enhance(html: string, c: Copy, slug: string) {
     escape(mark) +
     "</text></svg>";
   // Refit changed hero text after font loads, responsive changes and chapter switches.
-  const fit = slug==="sprig"?"":`<script>(()=>{
-    const titles=[...document.querySelectorAll("main article h1,main article h2")];
+  const fit = `<script>(()=>{
+    const titles=[...document.querySelectorAll("main article h1,main article h2,main .hero h1")];
     let frame=0;
     function adjust(){
       frame=0;
@@ -91,19 +91,33 @@ export function enhance(html: string, c: Copy, slug: string) {
         const initial=parseFloat(getComputedStyle(node).fontSize);
         if(initial<=18||node.style.fontSize)continue;
         const width=node.clientWidth;
+        if(!width)continue;
+        const article=node.closest("article");
+        const action=article?.querySelector(".cta");
+        const clipped=()=>{
+          const rect=node.getBoundingClientRect();
+          return node.scrollWidth>width+2 || rect.right>innerWidth+2 || rect.left< -2 ||
+            (action && action.offsetWidth && action.getBoundingClientRect().bottom>innerHeight+2 && rect.top>=0 && rect.top<innerHeight*.6);
+        };
         const height=Math.max(innerHeight*.38,initial*1.6);
         let size=initial;
-        for(let i=0;i<7 && (node.scrollWidth>width+2||node.scrollHeight>height);i++){
+        if(node.scrollWidth>width+2)node.style.overflowWrap="anywhere";
+        const original=node.scrollHeight;
+        for(let i=0;i<12 && (clipped()||node.scrollHeight>height) && size>18;i++){
           size=Math.max(18,size*.91);
           node.style.setProperty("font-size",size+"px","important");
           node.dataset.sfFit="true";
+        }
+        if(node.dataset.sfFit && original===node.scrollHeight && clipped()){
+          node.style.removeProperty("font-size");delete node.dataset.sfFit;
         }
       }
     }
     const schedule=()=>{if(!frame)frame=requestAnimationFrame(adjust)};
     addEventListener("resize",schedule);document.fonts.ready.then(schedule);
     const main=document.querySelector("main");
-    if(main)new MutationObserver(schedule).observe(main,{attributes:true,attributeFilter:["data-step","data-phase"]});
+    if(main)new MutationObserver(schedule).observe(main,{attributes:true,attributeFilter:["data-step","data-phase","data-pose"]});
+    for(const title of titles)new MutationObserver(schedule).observe(title,{childList:true,subtree:true,characterData:true});
     schedule();
   })()</script>`;
   const actions = '<div class="sf-actions">' + whats + "<!--sf-inbox--></div>";
