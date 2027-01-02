@@ -606,6 +606,23 @@ body:is([data-template=monsoon],[data-template=rann-mahal],[data-template=selene
 [data-template=holler] .journey main[data-crisp]{background:#a12f16;color:white}
 [data-template=dyenn] .journey main[data-tea] article{left:17%;top:12%;width:27%;text-shadow:0 1px 5px #211}
 [data-template=dyenn] .journey main[data-tea] article :is(p,a,small){display:none}
+[data-template=windrose] .journey main[data-earth]{background:linear-gradient(140deg,#763421,#c68052);color:#ffedbb}
+[data-template=windrose] .journey main[data-earth] .word{color:#ffe5b5}
+[data-template=windrose] .journey main[data-cross]{background:linear-gradient(#530515 0 30%,#f7e3e5 30%)}
+[data-template=windrose] .journey main[data-cross] article{top:37%;color:#581621}
+[data-template=windrose] .journey main[data-cross] .bike-options{top:58%}
+[data-template=shizuku] .journey main[data-story]{background:#f4f1e6;color:#383e21}
+[data-template=shizuku] .journey main[data-story] article{left:63%;bottom:28%;width:32%}
+[data-template=shizuku] .journey main[data-story] .word{left:29%;width:52%;text-align:left;font-size:9vw;white-space:normal}
+[data-template=splash] .journey main[data-phase=taco]{color:#fff1d1}
+[data-template=splash] .journey main article :is(h1,h2){font:1000 6vw/.92 Arial;letter-spacing:-.05em;text-transform:uppercase}
+[data-template=shizuku] .journey main[data-sesame]{background:#302820;color:#eee9d7}
+[data-template=shizuku] .journey main[data-sesame] figure canvas{filter:grayscale(1) brightness(.78)}
+[data-template=shizuku] .journey main[data-flight]{background:linear-gradient(90deg,#e5e5c7 25%,#f7e9ce 25% 50%,#e5dfef 50% 75%,#e6e0d6 75%);color:#171814}
+[data-template=shizuku] .journey main[data-flight] .word{display:none}
+[data-template=shizuku] .journey main[data-close]{background:#242c11;color:#fcf5df}
+[data-template=shizuku] .journey main[data-close] .word{opacity:1;color:#fcf5df;top:72%}
+[data-template=shizuku] .journey main[data-close] article{top:13%;bottom:auto}
 .botanical .journey figure canvas{filter:drop-shadow(2vw 2vh 2vw #53152b45)}
 .botanical .surface{position:absolute;inset:60% 0 0;background:repeating-radial-gradient(ellipse 62% 17% at 50% 22%,transparent 0 13%,#fff4 14%,transparent 16%);mask:linear-gradient(black,transparent 75%)}
 }

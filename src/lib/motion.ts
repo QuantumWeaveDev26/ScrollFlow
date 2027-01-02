@@ -2205,16 +2205,18 @@ export const controller = String.raw`(() => {
         wake();
       });
       anim.push((p,t)=>{
-        const q=progress,catalog=q>.61;
+        const q=progress,catalog=q>.567;
         main.toggleAttribute("data-bikes",catalog);
         main.toggleAttribute("data-rose",q>.28);
-        framePaint.color.set(finishes[q<.28?0:2]);
+        main.toggleAttribute("data-earth",q>.101&&q<=.28);
+        main.toggleAttribute("data-cross",q>.51&&q<=.607);
+        framePaint.color.set(finishes[q<.101?0:q<=.28?1:2]);
         groupBikes.visible=catalog;root.visible=!catalog;
-        root.rotation.set(.055,fade(q,.37,.56)*P*.55+dx*.23,.004);
-        root.position.set(.13,-.14,0);root.scale.setScalar(Math.min(1.13,camera.aspect));
+        root.rotation.set(.055,fade(q,.37,.505)*P*.5+dx*.23,.004);
+        root.position.set(.13,-.14+fade(q,.51,.607)*3.4,0);root.scale.setScalar(Math.min(1.27,camera.aspect));
         display.forEach((bike,i)=>{
           const width=Math.min(1.75,camera.aspect);
-          bike.position.set((i-1.5)*width*1.4,-.05,i===selected?.27:0);
+          bike.position.set((i-1.5)*width*1.4,-.05-1.84*(1-fade(q,.567,.644)),i===selected?.27:0);
           bike.scale.setScalar(width*(i===selected?.249:.211));
           bike.rotation.y=i===selected?.22*Math.sin(t)+dx:.02;
         });

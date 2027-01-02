@@ -152,7 +152,62 @@ export const subjectGeometry = String.raw`
         details.add(bud);
       }
     }
+    if(tag==="splash"){
+      // A crown sheet lifted by the shell, with separate ballistic droplets.
+      const sauce=group();
+      const surface=new T.PlaneGeometry(1,1,128,16),pos=surface.attributes.position,uv=surface.attributes.uv;
+      const glaze=new T.MeshPhysicalMaterial({color:"#a22508",roughness:.25,clearcoat:1,side:T.DoubleSide});
+      sauce.add(new T.Mesh(surface,glaze));
+      const spray=Array.from({length:54},(_,i)=>{
+        const drop=new T.Mesh(ballGeo,glaze),r=.022+.055*rnd();
+        drop.scale.set(r,r*(1+rnd()),r);
+        sauce.add(drop);
+        return {drop,a:i*2.4,lift:2.8+rnd()*5,speed:1.4+rnd()*3,delay:rnd()*.21};
+      });
+      anim.push(()=>{
+        const q=progress;
+        sauce.visible=q>.574&&q<.782;
+        if(!sauce.visible)return;
+        const elapsed=(q-.574)/.208;
+        const pulse=Math.sin(elapsed*P);
+        sauce.position.set(-1.52,-1.94,-.42);
+        sauce.scale.setScalar(Math.min(1,camera.aspect));
+        for(let i=0;i<pos.count;i++){
+          const a=uv.getX(i)*tau,v=uv.getY(i);
+          const lip=.55+.72*Math.pow(.5+.5*Math.sin(9*a+2*Math.cos(5*a)),4);
+          const r=.64+v*(1.68+elapsed)+.19*Math.sin(5*a)*v*v;
+          pos.setXYZ(i,r*Math.cos(a),pulse*(.33+lip*v**3)*1.83,r*Math.sin(a)*.62);
+        }
+        pos.needsUpdate=true;surface.computeVertexNormals();
+        for(const {drop,a,lift,speed,delay} of spray){
+          const t=elapsed-delay,r=1.65+t*speed;
+          drop.visible=t>0;drop.position.set(r*Math.cos(a),.32+t*lift-7*t*t,r*Math.sin(a)*.59);
+          drop.rotation.z=-Math.atan2(speed*Math.cos(a),lift-14*t);
+        }
+      });
+    }
     if(tag==="shizuku"){
+      const flight=group();
+      for(let i=0;i<4;i++){
+        const glass=assembly.clone();
+        glass.scale.setScalar(.58);glass.position.set((i-1.5)*2.53,.56,0);
+        glass.traverse(o=>{if(o.isMesh){
+          o.material=o.material.clone();
+          if(i===2){o.material.color.set("#6559ef");o.material.emissive.set("#6465c7");}
+          if(i===3){o.material.color.set("#ffe4bf");o.material.emissive.set("#cc8557");}
+        }});
+        flight.add(glass);
+      }
+      anim.push(()=>{
+        const q=progress;
+        flight.visible=q>.794&&q<.95;
+        main.toggleAttribute("data-flight",flight.visible);
+        main.toggleAttribute("data-story",q>.719&&q<=.794);
+        main.toggleAttribute("data-close",q>=.95);
+        main.toggleAttribute("data-sesame",q>=.613&&q<=.719);
+        flight.scale.setScalar(Math.min(1,camera.aspect*.56));
+        flight.rotation.y=dx*.23;
+      });
       const straw=new T.Mesh(new T.CylinderGeometry(.024,.025,1.38,16),mat("#344628"));
       straw.position.set(.01,2.55,0);details.add(straw);
     }
@@ -254,7 +309,7 @@ export const subjectGeometry = String.raw`
         tag==="shizuku"&&q>.41&&q<.62?"latte":
         tag==="tourage"&&q>.27&&q<.69?"dough":
         tag==="dipt"&&q>.39&&q<.64?"wafer":
-        tag==="splash"&&q>.34&&q<.92?(q>.69?"taco":"shell"):"hero";
+        tag==="splash"&&q>.281?(q>.566?"taco":"shell"):"hero";
       if(main.dataset.phase!==phase)main.dataset.phase=phase;
       assembly.visible=phase==="hero";
       const desktop=camera.aspect>1.19;
@@ -325,6 +380,18 @@ export const subjectGeometry = String.raw`
     assembly.position.y-=shiftY*strength*4;
     camera.position.set(radius*Math.sin(pan),lift*wave*strength,radius*Math.cos(pan));
     camera.lookAt(0,0,0);
+    if(tag==="splash"&&q0>.566){
+      const impact=Math.sin(P*fade(q0,.566,.787));
+      const form=sculpted.poses.taco;
+      form.position.x-=impact*1.59;
+      form.position.y-=impact*1.04;
+      form.rotation.z+=impact*.38;
+      form.scale.multiplyScalar(1.19+.1*Math.sin(q0*8));
+    }
+    if(tag==="shizuku"&&q0>.719){
+      assembly.visible=false;
+      camera.position.set(0,0,9);camera.lookAt(0,0,0);
+    }
     if(tag==="knitwear"){
       assembly.scale.setScalar(size*.96);
       assembly.position.set(0,0,0);
