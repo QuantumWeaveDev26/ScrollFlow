@@ -82,6 +82,19 @@ mock.listen(18488, "127.0.0.1", async () => {
     ]) {
       assert.equal((await build({ copyOnly: true, prompt })).service1, "Test");
     }
+    const business = await build({
+      prompt:
+        "Create a website for Main Street, a bakery with bread, pastries and cakes. Invite customers to enquire.",
+    });
+    assert.equal(business.name, "Main Street");
+    assert.equal(business.answer1, "Bread, Pastries, Cakes.");
+    assert.deepEqual(
+      await build({
+        current: {},
+        prompt: "Change only the intro to exactly Hello there",
+      }),
+      { intro: "Hello there" },
+    );
     const { scene } = await build({});
     assert.equal(scene.elements.length, 4);
     assert.equal(scene.elements[2].shape, "ridge");

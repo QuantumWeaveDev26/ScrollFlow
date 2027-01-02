@@ -1015,7 +1015,14 @@ export const controller = String.raw`(() => {
         disc(1.01,.2,0,"#fae5bc");
       });
       const lid=parts(0,0,0,()=>{
-        disc(1.21,.26,0,"#b88a57");disc(1.19,.02,.14,"#eacf9e");
+        disc(1.15,.18,0,"#b88a57");disc(1.14,.02,.10,"#eacf9e");
+        ring(0,.11,0,1.09,.018,"#936934").rotation.x=P/2;
+        const ribs=new T.InstancedMesh(new T.CylinderGeometry(.011,.011,.15,6),mat("#9f7348"),80);
+        parent.add(ribs);
+        for(let k=0;k<80;k++){
+          const a=tau*k/80;
+          ribs.setMatrixAt(k,new T.Matrix4().makeTranslation(1.15*Math.sin(a),0,1.15*Math.cos(a)));
+        }
       });
       const pan=parts(0,-.1,0,()=>{
         cyl(0,-.46,0,2.59,1.24,new T.MeshStandardMaterial({map:maps[3],metalness:.19,roughness:.45}),2.12);
@@ -1075,12 +1082,16 @@ export const controller = String.raw`(() => {
         pan.visible=heat;jar.visible=dollop.visible=lid.visible=hills.visible=!heat;
         pan.rotation.x=.37;
         jar.position.set(tea?3.51:0,tea?1.85:-.51-open*.49,tea?.42:0);
-        jar.rotation.x=tea?1.22:0;
+        jar.rotation.x=tea?1.22:open*.18;
+        jar.scale.setScalar(1-.09*open);
+        lid.rotation.x=.37*open;
+        lid.rotation.y=-.22*open;
+        dollop.scale.set(1-.1*open,1+.31*open,1-.1*open);
         if(tea)lid.visible=dollop.visible=hills.visible=false;
         ledge.visible=!heat&&!tea;
         ledge.position.y=jar.position.y-1.83;
         dollop.position.y=.18+open*.79;
-        lid.position.set(-1.32*(1-open),.02+open*2.23,.14);lid.rotation.z=(1-open)*1.29;
+        lid.position.set(-1.32*(1-open),.02+open*2.23,.14);lid.rotation.z=(1-open)*1.29+.06*open;
         root.rotation.set(.24,dx*.24,0);
         root.position.set(0,0,0);root.scale.setScalar(Math.min(1,camera.aspect));
         camera.position.set(0,0,9);camera.lookAt(0,0,0);

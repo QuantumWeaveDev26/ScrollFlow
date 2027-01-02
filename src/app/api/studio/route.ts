@@ -111,6 +111,29 @@ export async function POST(req: Request) {
             v.trim()[0].toUpperCase() + v.trim().slice(1)),
       );
   }
+  if (simpleEnglish) {
+    const name = input.prompt.match(
+      /^(?:create|build|make) (?:a |an )?(?:[a-z]+ )?website (?:for|named) ([A-Z][\w& -]{1,55}), /i,
+    );
+    if (name && /^[A-Z]/.test(name[1]) && !fixed.name)
+      fixed.name = name[1].trim();
+    if (/\benquir(?:e|ies)\b/i.test(input.prompt) && !fixed.button)
+      fixed.button = "Enquire now";
+    // Use confirmed details for routine FAQs, leaving custom FAQ briefs to the model.
+    if (
+      !copyOnly &&
+      fixed.service1 &&
+      fixed.button &&
+      !/faq|questions?|app|dashboard/i.test(input.prompt)
+    ) {
+      fixed.question1 = "What do you offer?";
+      fixed.answer1 =
+        [fixed.service1, fixed.service2, fixed.service3].join(", ") + ".";
+      fixed.question2 = "How can I make an enquiry?";
+      fixed.answer2 =
+        "Select Enquire now and tell us what you’re interested in.";
+    }
+  }
   const requested = (limited ? scopes[input.scope] : copyKeys).filter(
     (k: string) => !(k in fixed),
   );
@@ -132,11 +155,15 @@ export async function POST(req: Request) {
     input.prompt
       .trim()
       .match(
-        /^(?:change|set|update) (?:only )?(?:the )?(?:hero )?headline to (?:exactly )?(.{1,120})$/i,
+        /^(?:change|set|update) (?:only )?(?:the )?(?:hero )?(headline|intro|button|closing|story|about title) to (?:exactly )?(.{1,120})$/i,
       );
   if (exact)
     return Response.json({
-      plan: { headline: exact[1].replace(/^["“]|["”]$/g, "") },
+      plan: {
+        [exact[1].toLowerCase() === "about title"
+          ? "aboutTitle"
+          : exact[1].toLowerCase()]: exact[2].replace(/^["“]|["”]$/g, ""),
+      },
     });
   const app =
     /\b(app|application|dashboard|crm|manager|tracker|kanban|inventory|planner|todo)\b/i.test(
