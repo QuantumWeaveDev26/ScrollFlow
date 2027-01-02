@@ -22,12 +22,12 @@ export default async function BuilderPage({
         <AutoDraft />{" "}
         <div className="st-container" style={{ paddingTop: 18 }}>
           <a className="btn-secondary btn-sm" href="/builder?mode=studio">
-            Open freeform AI studio ↗
+            Need multiple pages? Open AI Studio ↗
           </a>
         </div>
         <CatalogSection
           eyebrow={TEMPLATES.length + " editable templates"}
-          title="Choose your website"
+          title="Prefer to pick a design yourself?"
           description="Pick a design, then change its words yourself or let AI write the copy. Your selected layout stays in place."
           kind="templates"
           items={TEMPLATES}

@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { TEMPLATES } from "@/data/catalog";
 import { prepareDraft } from "@/lib/autoDraft";
@@ -8,18 +8,53 @@ export function AutoDraft() {
   const router = useRouter();
   const [status, notify] = useState("");
   const [job, setJob] = useState<AbortController>();
+  const [values, setValues] = useState<Record<string, string>>({});
+  useEffect(() => {
+    try {
+      setValues(JSON.parse(sessionStorage.getItem("sf-start") || "{}") || {});
+    } catch {}
+  }, []);
+  function change(name: string, value: string) {
+    const next = { ...values, [name]: value };
+    setValues(next);
+    try {
+      sessionStorage.setItem("sf-start", JSON.stringify(next));
+    } catch {}
+  }
+  const bind = (name: string) => ({
+    name,
+    value: values[name] || "",
+    onChange: (
+      e: React.ChangeEvent<
+        HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement
+      >,
+    ) => change(name, e.target.value),
+  });
+  const goals = [
+    "Get enquiries",
+    "Book appointments",
+    "Show my work",
+    "Show products",
+    "Share information",
+  ];
   async function build(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const { brief, selected, ...exact } = Object.fromEntries(
-      new FormData(e.currentTarget),
-    ) as Record<string, string>;
+    const { description, goal, selected, ...exact } = values;
+    if (!description?.trim()) return notify("Tell us what you offer first.");
+    const brief = [
+      description.trim(),
+      exact.brandTitle?.trim() && "Business name: " + exact.brandTitle.trim(),
+      goal && "Website goal: " + goal,
+    ]
+      .filter(Boolean)
+      .join("\n");
     const controller = new AbortController();
     setJob(controller);
     try {
       const draft = await prepareDraft(
         TEMPLATES,
         brief,
-        selected,
+        selected || "",
         exact,
         controller.signal,
         notify,
@@ -44,8 +79,12 @@ export function AutoDraft() {
     <section className="st-container" style={{ paddingTop: 48 }}>
       <div className="st-eyebrow">ScrollFlow AI</div>
       <h1 className="st-section-title" style={{ marginBlock: 18 }}>
-        From brief to website
+        Tell us about your business
       </h1>
+      <p className="st-lead" style={{ marginBottom: 24 }}>
+        Describe what you do. We’ll choose a design and write the words. You can
+        edit the text before publishing.
+      </p>
       <form className="form-card" onSubmit={build}>
         <fieldset
           disabled={!!job}
@@ -53,34 +92,67 @@ export function AutoDraft() {
           style={{ border: 0, padding: 0, minWidth: 0 }}
         >
           <label>
-            What should your website do?
-            <textarea
-              name="brief"
-              className="field-textarea"
-              required
-              maxLength={1800}
-              placeholder="A Bengaluru architecture studio showcasing residential work and inviting clients to book a consultation."
+            Business name (optional)
+            <input
+              className="field-input"
+              {...bind("brandTitle")}
+              placeholder="e.g. Maple Bakery"
+              maxLength={90}
             />
           </label>
           <label>
-            Design
-            <select
-              name="selected"
-              className="field-input"
-              style={{ colorScheme: "dark" }}
-            >
-              <option value="">Automatically compare three templates</option>
-              {TEMPLATES.map((t) => (
-                <option key={t.slug} value={t.slug}>
-                  {t.title}
-                </option>
-              ))}
-            </select>
+            What do you offer?
+            <textarea
+              {...bind("description")}
+              className="field-textarea"
+              required
+              maxLength={1500}
+              placeholder="We make custom birthday cakes and deliver across Bengaluru."
+            />
           </label>
+          <div role="group" aria-label="Website goal">
+            <p style={{ marginBottom: 12 }}>
+              What should your website help you do?
+            </p>
+            <div className="template-tools">
+              {goals.map((goal) => (
+                <button
+                  key={goal}
+                  type="button"
+                  aria-pressed={values.goal === goal}
+                  className={
+                    values.goal === goal
+                      ? "btn-primary btn-sm"
+                      : "btn-secondary btn-sm"
+                  }
+                  onClick={() =>
+                    change("goal", values.goal === goal ? "" : goal)
+                  }
+                >
+                  {goal}
+                </button>
+              ))}
+            </div>
+          </div>
           <details>
             <summary style={{ cursor: "pointer" }}>
-              Keep my exact wording (optional)
+              Choose a design or add your own wording (optional)
             </summary>
+            <label style={{ display: "grid", marginTop: 14 }}>
+              Design
+              <select
+                {...bind("selected")}
+                className="field-input"
+                style={{ colorScheme: "dark" }}
+              >
+                <option value="">Choose the best fit for me</option>
+                {TEMPLATES.map((t) => (
+                  <option key={t.slug} value={t.slug}>
+                    {t.title}
+                  </option>
+                ))}
+              </select>
+            </label>
             <div
               style={{
                 display: "grid",
@@ -91,7 +163,6 @@ export function AutoDraft() {
               }}
             >
               {Object.entries({
-                brandTitle: "Brand name",
                 headline: "Headline",
                 primaryCta: "Button text",
                 contactEmail: "Contact email",
@@ -101,7 +172,7 @@ export function AutoDraft() {
                   <input
                     className="field-input"
                     type={key === "contactEmail" ? "email" : "text"}
-                    name={key}
+                    {...bind(key)}
                     maxLength={150}
                   />
                 </label>
@@ -109,13 +180,28 @@ export function AutoDraft() {
             </div>
           </details>
           <button className="btn-primary" style={{ justifySelf: "start" }}>
-            Build my website →
+            {job ? "Creating your preview…" : "Create my preview →"}
           </button>
         </fieldset>
         <div role="status" style={{ marginTop: 14 }}>
           {status ||
-            "AI writes your copy and checks phone, tablet and desktop layouts. You decide when to publish."}
+            "Your preview stays private. Sign in when you’re ready to save or publish."}
         </div>
+        {!job && Object.keys(values).length > 0 && (
+          <button
+            type="button"
+            className="btn-secondary btn-sm"
+            onClick={() => {
+              setValues({});
+              notify("");
+              try {
+                sessionStorage.removeItem("sf-start");
+              } catch {}
+            }}
+          >
+            Start over
+          </button>
+        )}
         {job && (
           <button
             type="button"

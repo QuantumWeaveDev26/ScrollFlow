@@ -267,8 +267,16 @@ export function TemplateDetailActions({
           className="btn-primary btn-sm"
           onClick={() => download(html, "html")}
         >
-          Download HTML
+          Download website
         </button>
+      </div>
+      <div className="template-tools" style={{ marginBlock: 18 }}>
+        <strong style={{ marginRight: "auto" }}>
+          Review your preview and edit the text below.
+        </strong>
+        <a className="btn-primary btn-sm" href="#publish-step">
+          Go to publishing ↓
+        </a>
       </div>
       <div className="template-workspace">
         <fieldset
@@ -339,8 +347,12 @@ export function TemplateDetailActions({
               </details>
             </>
           )}
+          <p id="publish-step" style={{ scrollMarginTop: 110 }}>
+            Check your wording and contact details. The next step saves a
+            private version. You’ll confirm before it goes live.
+          </p>
           <button className="btn-primary" onClick={() => perform("build")}>
-            Prepare for publishing
+            Next → Review & publish
           </button>
           <Releases latest={latest} busy={busy} />
         </fieldset>
