@@ -42,6 +42,7 @@ export async function POST(req: Request) {
     input.prompt.length > 2000
   )
     return fail("Enter a brief up to 2000 characters.", 400);
+  const media = input.mediaOnly === true;
   const copyOnly = input.copyOnly === true;
   const copyKeys =
     "name label headline intro button secondary services service1 detail1 service2 detail2 service3 detail3 closing".split(
@@ -249,6 +250,13 @@ export async function POST(req: Request) {
     (edit
       ? "Return ONLY changed fields. Preserve everything else. For service or FAQ edits return the complete group."
       : "Write ALL required fields. Keep headline under 9 words, story under 18 words and other values under 9 words. Use distinct, specific service names.");
+  const shortBrief =
+    !media &&
+    fixed.service1 &&
+    fixed.name &&
+    !edit &&
+    !app &&
+    (copyOnly || fixed.question1);
   const generate = async (abort: AbortSignal) => {
     try {
       const signal = AbortSignal.any([abort, AbortSignal.timeout(180000)]);
@@ -271,42 +279,62 @@ export async function POST(req: Request) {
                 type: "json_object",
                 schema: {
                   type: "object",
-                  properties: copyOnly
-                    ? Object.fromEntries(
-                        requested.map((k) => [k, { type: "string" }]),
-                      )
-                    : {
-                        ...Object.fromEntries(
-                          Object.entries(properties).filter(
-                            ([k]) => !(k in fixed),
+                  properties: media
+                    ? {
+                        object: {
+                          type: "string",
+                          enum: ["jar", "bottle", "can"],
+                        },
+                        tone: {
+                          type: "string",
+                          enum: ["cream", "mint", "rose", "sky", "slate"],
+                        },
+                      }
+                    : copyOnly
+                      ? Object.fromEntries(
+                          requested.map((k) => [k, { type: "string" }]),
+                        )
+                      : {
+                          ...Object.fromEntries(
+                            Object.entries(properties).filter(
+                              ([k]) => !(k in fixed),
+                            ),
                           ),
-                        ),
-                        ...extras,
-                      },
-                  required: copyOnly
-                    ? requested
-                    : [
-                        ...(edit
-                          ? []
-                          : keys.slice(0, -1).filter((k) => !(k in fixed))),
-                        ...Object.keys(extras),
-                      ],
+                          ...extras,
+                        },
+                  required: media
+                    ? ["object", "tone"]
+                    : copyOnly
+                      ? requested
+                      : [
+                          ...(edit
+                            ? []
+                            : keys.slice(0, -1).filter((k) => !(k in fixed))),
+                          ...Object.keys(extras),
+                        ],
                   additionalProperties: false,
                 },
               },
               messages: [
                 {
                   role: "system",
-                  content: copyOnly
-                    ? (input.existing
-                        ? "Follow the edit request using the provided existing text. Preserve all unrelated content. Translate all copy when asked. "
-                        : "") +
-                      (limited
-                        ? "Rewrite only " +
-                          requested.join(", ") +
-                          " as concise website copy in the requested language. Return one JSON object. Preserve supplied facts. No invented claims or offers."
-                        : "Write only website copy for the business in the brief. Use their language. Return JSON with name (brand), label (category), headline (up to 7 words), intro (one sentence), button (short contact action), secondary (short link to highlights), services (section heading), three distinct service titles with matching detail sentences, and closing (contact heading). Do not invent prices, contact details, metrics, reviews or guarantees. Use 1-3 words per title and 5-8 words per sentence.")
-                    : system,
+                  content: shortBrief
+                    ? "Concise website JSON in English. Use supplied facts only. One vivid headline, a short intro, one distinct 5-word description for each supplied service in order. No invented prices, claims, contacts or reviews. " +
+                      (copyOnly
+                        ? ""
+                        : "Story under 16 words. Choose a matching layout, art, palette and a sky with four shapes.")
+                    : media
+                      ? "Choose the most suitable product container and complementary photography background for this business. Return object and tone only."
+                      : copyOnly
+                        ? (input.existing
+                            ? "Follow the edit request using the provided existing text. Preserve all unrelated content. Translate all copy when asked. "
+                            : "") +
+                          (limited
+                            ? "Rewrite only " +
+                              requested.join(", ") +
+                              " as concise website copy in the requested language. Return one JSON object. Preserve supplied facts. No invented claims or offers."
+                            : "Write only website copy for the business in the brief. Use their language. Return JSON with name (brand), label (category), headline (up to 7 words), intro (one sentence), button (short contact action), secondary (short link to highlights), services (section heading), three distinct service titles with matching detail sentences, and closing (contact heading). Do not invent prices, contact details, metrics, reviews or guarantees. Use 1-3 words per title and 5-8 words per sentence.")
+                        : system,
                 },
                 {
                   role: "user",
@@ -331,6 +359,10 @@ export async function POST(req: Request) {
         const content = (await res.json()).choices[0].message.content;
         try {
           const plan = JSON.parse(content);
+          if (media && plan.object && plan.tone)
+            return Response.json({
+              plan: { object: plan.object, tone: plan.tone },
+            });
           Object.assign(plan, fixed);
           if (!copyOnly && visual && Array.isArray(plan?.scene?.elements)) {
             // Decode compact model choices into the existing editable scene format.

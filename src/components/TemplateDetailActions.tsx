@@ -140,6 +140,30 @@ export function TemplateDetailActions({
       notify("Try a smaller JPG, PNG or WebP photo under 8 MB.");
     }
   }
+  const [artPrompt, describeArt] = useState("");
+  const currentCopy = useRef(copy);
+  currentCopy.current = copy;
+  async function makeArt() {
+    lock(true);
+    notify("Designing a branded product image…");
+    try {
+      const { productArt } = await import("@/lib/productArt");
+      const photo = await productArt(
+        copy.brandTitle,
+        artPrompt.trim() || brief || copy.headline,
+        copy.accentColor,
+      );
+      if (currentCopy.current !== copy) {
+        notify("Your design changed. Generate the image again.");
+        return;
+      }
+      update({ ...copy, photo });
+    } catch (e) {
+      notify(e instanceof Error ? e.message : "Could not render this product.");
+    } finally {
+      lock(false);
+    }
+  }
   const [brief, write] = useState("");
   const [note, notify] = useState("");
   const [busy, lock] = useState(false);
@@ -691,6 +715,22 @@ export function TemplateDetailActions({
                     onChange={(e) => photo(e.target.files?.[0])}
                   />
                 </label>
+                <label>
+                  Product mockup
+                  <input
+                    value={artPrompt}
+                    onChange={(e) => describeArt(e.target.value)}
+                    placeholder="e.g. rose skincare in a jar"
+                  />
+                </label>
+                <button
+                  type="button"
+                  disabled={busy}
+                  className="btn-secondary btn-sm"
+                  onClick={makeArt}
+                >
+                  Generate branded mockup
+                </button>
                 {copy.photo && (
                   <button
                     className="btn-secondary btn-sm"

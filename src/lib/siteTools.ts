@@ -79,13 +79,40 @@ export function enhance(html: string, c: Copy, slug: string) {
     '<svg class="sf-stamp" viewBox="0 0 60 60" aria-hidden="true"><rect x="1" y="1" width="58" height="58" rx="18" fill="none" stroke="currentColor"/><text x="30" y="39" font-family="system-ui" font-weight="700" font-size="23" text-anchor="middle" fill="currentColor">' +
     escape(mark) +
     "</text></svg>";
+  // Refit changed hero text after font loads, responsive changes and chapter switches.
+  const fit = slug==="sprig"?"":`<script>(()=>{
+    const titles=[...document.querySelectorAll("main article h1,main article h2")];
+    let frame=0;
+    function adjust(){
+      frame=0;
+      for(const node of titles){
+        if(!node.offsetWidth)continue;
+        if(node.dataset.sfFit){node.style.removeProperty("font-size");delete node.dataset.sfFit}
+        const initial=parseFloat(getComputedStyle(node).fontSize);
+        if(initial<=18||node.style.fontSize)continue;
+        const width=node.clientWidth;
+        const height=Math.max(innerHeight*.38,initial*1.6);
+        let size=initial;
+        for(let i=0;i<7 && (node.scrollWidth>width+2||node.scrollHeight>height);i++){
+          size=Math.max(18,size*.91);
+          node.style.setProperty("font-size",size+"px","important");
+          node.dataset.sfFit="true";
+        }
+      }
+    }
+    const schedule=()=>{if(!frame)frame=requestAnimationFrame(adjust)};
+    addEventListener("resize",schedule);document.fonts.ready.then(schedule);
+    const main=document.querySelector("main");
+    if(main)new MutationObserver(schedule).observe(main,{attributes:true,attributeFilter:["data-step","data-phase"]});
+    schedule();
+  })()</script>`;
   const actions = '<div class="sf-actions">' + whats + "<!--sf-inbox--></div>";
   html = html
     .replace("</head>", () => tag + "</head>")
     .replace("</style>", () => style + "</style>")
     .replace(
       "</body>",
-      () => '<script type="application/ld+json">' + schema + "</script></body>",
+      () => fit + '<script type="application/ld+json">' + schema + "</script></body>",
     );
   if (slug === "sprig")
     return html.replace("</dialog>", () => actions + "</dialog>");
