@@ -91,6 +91,32 @@ export const subjectGeometry = String.raw`
         ridge.position.set(0,-.98-i*.94,-2+i*.34);assembly.add(ridge);
       }
     }
+    if(tag==="last-train"){
+      const machine=group();
+      const add=(x,y,z,w,h,depth,c)=>{
+        const part=new T.Mesh(cube,new T.MeshStandardMaterial({color:c,roughness:.4}));
+        part.scale.set(w,h,depth);part.position.set(x,y,z);machine.add(part);return part;
+      };
+      add(0,.72,0,3.21,4.83,.65,"#beb4a7");
+      for(let i=0;i<20;i++){
+        const key=add((i%4-1.5)*.69,2.48-Math.floor(i/4)*.48,.39,.64,.406,.154,"#fff2d6");
+        key.material.emissive.setHex(i===10?0xaa271a:0x282422);
+      }
+      add(.21,-.07,.358,1.04,.21,.125,"#0f0a07");
+      add(0,-.96,.36,1.83,.74,.15,"#574c43");
+      add(0,-.89,.45,1.59,.42,.09,"#211711");
+      const bowl=new T.Mesh(new T.CircleGeometry(1.43,72),new T.MeshBasicMaterial({map:maps[0]}));
+      bowl.position.set(3.61,.04,0);bowl.scale.y=.8;machine.add(bowl);
+      const night=new T.Mesh(new T.PlaneGeometry(13,1.59),new T.MeshBasicMaterial({map:maps[1]}));
+      night.position.set(0,-2.66,-.52);machine.add(night);
+      anim.push(()=>{
+        machine.visible=progress>.778&&progress<.893;
+        machine.position.y=-fade(progress,.838,.901)*5.83;
+        machine.rotation.y=dx*.16;
+        main.toggleAttribute("data-machine",machine.visible);
+        main.toggleAttribute("data-station",progress>=.893);
+      });
+    }
     if(tag==="coldfront"||tag==="grana"){
       for(let j=0;j<14;j++){
         const a=j*2.4,r=2.5+.33*Math.sin(j);
@@ -288,6 +314,9 @@ export const subjectGeometry = String.raw`
       model.visible=!stages[tag];
       assembly.visible=stages[tag];
       if(model.visible)return;
+    }
+    if(tag==="last-train"&&progress>.778){
+      assembly.visible=false;camera.position.set(0,0,9);camera.lookAt(0,0,0);return;
     }
     const strength=architectural?.45:tag==="mire"?.24:1;
     const pan=arc*cycle*strength*.12;

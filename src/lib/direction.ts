@@ -501,7 +501,7 @@ body.directed:has(.scene-nav) header b{max-width:28vw}
 [data-template=dyenn] .journey main[data-open] article :is(small,p,.actions){display:none}
 [data-template=dyenn] .journey main:not([data-step]) .word{top:15%;font-size:14vw;opacity:1;color:white;letter-spacing:-.045em}
 [data-template=protein-bars] .journey main figure{top:45%}
-[data-template=rotunda] .journey main[data-entry] article{visibility:hidden}
+[data-template=rotunda] .journey main[data-entry] article, [data-template=rotunda] .journey main[data-entry] article>div.current{visibility:hidden;pointer-events:none}
 [data-template=synapse] .journey main[data-console] article{align-self:start;position:absolute;left:4%;top:13%;width:55%}
 [data-template=synapse] .journey main[data-console] article h1{font-size:8.2vw}
 [data-template=the-long-light] .journey main[data-entry] figure{opacity:0}
@@ -579,6 +579,33 @@ body:is([data-template=monsoon],[data-template=rann-mahal],[data-template=selene
 [data-template=rann-mahal] .journey main[data-fields] article .current{background:none;color:#fff;padding:0}
 [data-template=rann-mahal] .journey main[data-fields] article h2{font-size:4vw}
 [data-template=rann-mahal] .journey main[data-fields]::after{background:linear-gradient(0deg,#130800f5,transparent 60%),linear-gradient(90deg,#14090077,transparent)}
+[data-template=synapse] .journey main[data-rise]::after{content:"";position:absolute;inset:81% 2% -4%;border-radius:2vw 2vw 0 0;background:radial-gradient(ellipse at 80% 0%,#843dc0,#350993);z-index:2;pointer-events:none}
+[data-template=synapse] .journey main[data-carousel]{background:#f8f8fb;color:#12101a}
+[data-template=synapse] .journey main[data-carousel] .word{display:block;font:600 10vw/.92 Arial;opacity:1;color:#111;letter-spacing:-.08em}
+[data-template=synapse] .journey main[data-prism]{background:radial-gradient(ellipse at 20% 105%,#ceb4ef,transparent 42%),linear-gradient(160deg,#5923b8,#210637 85%)}
+[data-template=synapse] .journey main[data-prism] article{width:37%;top:18%}
+[data-template=synapse] .journey main[data-prism] article h2{font-size:7vw;line-height:.94}
+[data-template=vesper] .journey main{background:#f1e9da;color:#201715}
+[data-template=vesper] .journey main figure{left:50%;top:50%}
+[data-template=vesper] .journey main[data-cork] .word{display:block;white-space:normal;opacity:1;max-height:72vh;width:85%;top:50%;font:1000 11vw/.86 Arial;letter-spacing:-.05em;transform:translate(-50%,-50%) scale(.84,1.43)}
+[data-template=vesper] .journey main[data-cork] article, [data-template=vesper] .journey main[data-cork] article>div.current{visibility:hidden;pointer-events:none}
+[data-template=vesper] .journey main:not([data-cork]) .word{display:none}
+[data-template=vesper] .journey main[data-night]{background:#23100e;color:white}
+[data-template=vesper] .journey main[data-night] article{bottom:24%;text-shadow:0 2px 8px black;width:38%}
+[data-template=vesper] .journey main[data-meal] article{top:15%;left:56%;width:34%}
+[data-template=vesper] .journey main[data-line] article{top:36%;left:12%;width:76%;text-align:center}
+[data-template=vesper] .journey main article :is(h1,h2){font:1000 4.3vw/.95 Arial;letter-spacing:-.06em;text-transform:uppercase}
+[data-template=vesper] .journey main[data-line] article :is(small,p,a){display:none}
+[data-template=last-train] .journey main:is([data-machine],[data-station]){background:#100e0b;color:white}
+[data-template=last-train] .journey main[data-machine] figure{top:50%;left:50%}
+[data-template=last-train] .journey main[data-machine] article{width:24%;left:4%}
+[data-template=last-train] .journey main[data-machine] .word{display:none}
+[data-template=last-train] .journey main[data-station] .word{display:block;opacity:1;color:#bc4934;top:71%;font-size:min(14vw,var(--title-size));transform:translate(-50%,-50%) scaleY(1.38)}
+[data-template=last-train] .journey main[data-station] article{width:56%;left:5%;top:18%}
+[data-template=holler] .journey main[data-end]{background:#120e0c;color:#eee4ca}
+[data-template=holler] .journey main[data-crisp]{background:#a12f16;color:white}
+[data-template=dyenn] .journey main[data-tea] article{left:17%;top:12%;width:27%;text-shadow:0 1px 5px #211}
+[data-template=dyenn] .journey main[data-tea] article :is(p,a,small){display:none}
 .botanical .journey figure canvas{filter:drop-shadow(2vw 2vh 2vw #53152b45)}
 .botanical .surface{position:absolute;inset:60% 0 0;background:repeating-radial-gradient(ellipse 62% 17% at 50% 22%,transparent 0 13%,#fff4 14%,transparent 16%);mask:linear-gradient(black,transparent 75%)}
 }

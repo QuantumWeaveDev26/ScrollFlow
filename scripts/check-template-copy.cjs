@@ -102,6 +102,29 @@ const { templateSite } = require("../src/lib/templateSite.ts"),
               n + " overflow " + issues,
             );
           }
+          // Exercise cuts between the calibration frames in both directions.
+          const cues = {
+            "last-train": [[.818,"machine"],[.968,"station"],[.824,"machine"]],
+            holler: [[.195,"crisp"],[.423,"fry"],[.87,"box"],[.983,"end"],[.86,"box"]],
+            dyenn: [[.26,"heat"],[.51,"open"],[.854,"tea"],[.24,"heat"]],
+            synapse: [[.032,"console"],[.129,"carousel"],[.348,"flash"],[.672,"prism"],[.879,"carousel"],[.035,"console"]],
+            vesper: [[.025,"cork"],[.352,"line"],[.42,"meal"],[.485,"list"],[.57,"night"],[.656,"meal"],[.025,"cork"]],
+            rotunda: [[.073,"entry"],[.29,null],[.09,"entry"]]
+          }[row.slug];
+          if (cues && reducedMotion === "no-preference") {
+            for (const [q, cue] of cues) {
+              await p.evaluate((q) => {
+                const m=document.querySelector("main"), t=m.parentElement;
+                scrollTo({top:t.offsetTop+q*(t.offsetHeight-m.offsetHeight),behavior:"instant"});
+              }, q);
+              await p.waitForFunction(([q,cue]) => {
+                const m=document.querySelector("main");
+                return Math.abs(Number(m.querySelector("figure").dataset.progress)-q)<.005 &&
+                  (cue ? m.hasAttribute("data-"+cue) : !m.hasAttribute("data-entry"));
+              }, [q,cue]);
+              assert.equal(await p.locator("main video").count(),0);
+            }
+          }
           const chapter = p.locator("header .chapter-links button").first();
           if (width > 760 && await chapter.isVisible()) {
             assert(await chapter.evaluate(el => {

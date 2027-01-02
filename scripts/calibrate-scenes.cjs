@@ -86,6 +86,42 @@ function fit(img, ref, layer, rect) {
   }
   return best;
 }
+// Fit the two ends of the background gradient jointly. A median residual
+// reduces the influence of foreground text and highlights on the colour fit.
+function refineBackground(img, ref, layer, seed) {
+  const sample = [];
+  for (let i = 0; i < N; i += 3) {
+    if (layer[i * 4 + 3] < 30) sample.push([3 * i, Math.floor(i / W) / (H - 1)]);
+  }
+  if (sample.length < 90) return seed;
+  const result = seed.slice();
+  for (const top of [true, false, true]) {
+    const k = top ? 3 : 7, other = top ? 7 : 3;
+    const points = sample.filter(([, t]) => top ? t < .5 : t >= .5);
+    if (points.length < 40) continue;
+    let min = Infinity;
+    for (const opacity of [0, .12, .24, .36, .48]) {
+      let score = opacity * points.length * 3;
+      const color = [];
+      for (let c = 0; c < 3; c++) {
+        const diffs = points.map(([offset,t]) => {
+          const a = top ? t : 1 - t;
+          const bg = img[offset+c];
+          const target = ref[offset+c] - bg - a*result[other+3]*(result[other+c]-bg);
+          return target / (1-a) + opacity*bg;
+        }).sort((a,b)=>a-b);
+        const tone = opacity ? clamp(Math.round(diffs[diffs.length>>1]/opacity),0,255) : 0;
+        color.push(tone);
+        for (const d of diffs) score += Math.abs(d - tone * opacity);
+      }
+      if (score < min) {
+        min = score;
+        result.splice(k, 4, ...color, opacity);
+      }
+    }
+  }
+  return result;
+}
 // Estimate a bounded exposure change from the visible opaque subject. Leave
 // lettering and the page background outside the exposure adjustment.
 function exposure(layer, ref) {
@@ -208,6 +244,15 @@ async function calibrate(p, row) {
       await p.evaluate(({ q, option }) => window.pose(q, [option,option]),{q,option});
       const candidate=loss(await shot(),ref);
       if(candidate<after-.18){accepted=option;after=candidate;}
+    }
+    const refined = refineBackground(base, ref, layer, accepted);
+    if (refined.some((value,i)=>value!==accepted[i])) {
+      await p.evaluate(({q,option})=>window.pose(q,[option,option]),{q,option:refined});
+      const candidate = loss(await shot(),ref);
+      if (candidate < after - .18) {
+        accepted = refined;
+        after = candidate;
+      }
     }
     report.push({ q: round(q), before, after, key: accepted });
   }

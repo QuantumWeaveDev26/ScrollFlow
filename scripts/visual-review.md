@@ -23,7 +23,10 @@ freezes animation, disables CSS transitions, removes previous calibration,
 renders the baseline, and searches bounded horizontal, vertical and zoom offsets.
 It estimates a two-stop tint from uncovered background pixels. Combined, camera
 only and tint only candidates are tried in that order until one lowers the loss
-by more than 0.15. Otherwise the identity correction is kept.
+by more than 0.15. A second pass tries subject exposure and a robust gradient
+fit using median channel residuals. Each refinement needs to improve the current
+score by more than 0.18 in an independent browser render at the same pose.
+The original setting stays in place when no candidate improves the score.
 
 Loss is mean absolute RGB error plus 0.3 times the difference in horizontal
 edge magnitude, sampled at 80 by 45 pixels on a desktop composition.

@@ -715,13 +715,15 @@ export const controller = String.raw`(() => {
         [0.18, 2.06],
         [0, 2.06],
       ],
-      polished("#111910", 0.49),
+      polished("#080907", 0.21),
     );
     const wrap = label(brand, "#f8e6c6", "#41131b");
     wrap.map.wrapS = T.RepeatWrapping;
     wrap.map.offset.x = 0.5;
     cyl(0, -0.78, 0, 0.647, 1.39, wrap);
-    cyl(0, 1.72, 0, 0.222, 0.89, "#691425");
+    cyl(0,1.74,0,.205,.83,"#5a1020");
+    for(let i=0;i<5;i++)ring(0,1.37+i*.022,0,.205,.005,"#370619").rotation.x=P/2;
+    ring(0,2.11,0,.209,.016,"#30080d").rotation.x=P/2;
     ring(0, 2, 0, 0.22, 0.034, gold).rotation.x = P / 2;
     roll = -0.36;
     yaw = tau;
@@ -1025,6 +1027,24 @@ export const controller = String.raw`(() => {
       const rockMap=maps[0].clone();
       rockMap.repeat.set(.31,.53);rockMap.offset.set(.68,0);
       artwork.push(artwork[0].then(()=>{rockMap.image=maps[0].image;rockMap.needsUpdate=true;}));
+      const spread=parts(0,0,0,()=>{
+        const china=new T.MeshStandardMaterial({color:"#f2ebd6",roughness:.19});
+        const board=box(0,0,-.54,15,9,.16,"#ae8864");
+        maps[12].wrapS=maps[12].wrapT=T.MirroredRepeatWrapping;
+        maps[12].repeat.set(4,14);
+        board.material=new T.MeshBasicMaterial({map:maps[12],color:0xd1bca5});
+        for(const [x,y,r,m] of [[0,-.48,2.23,-1],[-3.58,.46,1.04,9],[-2.19,2.07,.95,10],[2.52,-2.04,.78,11]]){
+          cyl(x,y,-.27,r,.35,china,r*.86).rotation.x=P/2;
+          ring(x,y,-.08,r,.057,china);
+          if(m>=0)mesh(new T.CircleGeometry(r*.93,64),new T.MeshBasicMaterial({map:maps[m]}),x,y,-.05);
+        }
+        for(const k of [-1,1]){
+          const bread=cyl(.96*k,-.51,.19,.89,.49,"#b57032",.81);
+          bread.rotation.x=P/2;
+          const crumb=mesh(new T.CircleGeometry(.87,72),new T.MeshStandardMaterial({map:maps[k===1?8:7],bumpMap:maps[k===1?8:7],bumpScale:.053}),.96*k,-.51,.45);
+          crumb.rotation.z=k*.35;
+        }
+      });
       const ledge=mesh(new T.IcosahedronGeometry(1,10),new T.MeshStandardMaterial({map:rockMap,roughness:1}),0,-2.44,0);
       ledge.scale.set(3.3,1.15,2.35);
       const hills=parts(0,-1.66,-2,()=>{
@@ -1046,12 +1066,17 @@ export const controller = String.raw`(() => {
         }
       });
       anim.push(()=>{
-        const q=progress,heat=q>.155&&q<.36,open=fade(q,.35,.47)-fade(q,.55,.65);
+        const q=progress,heat=q>.202&&q<.36,open=fade(q,.35,.47)-fade(q,.55,.65);
+        const tea=q>.785&&q<.899;
+        spread.visible=tea;spread.rotation.z=(q-.835)*1.8;
+        main.toggleAttribute("data-tea",tea);
         main.toggleAttribute("data-heat",heat);
         pan.visible=heat;jar.visible=dollop.visible=lid.visible=hills.visible=!heat;
         pan.rotation.x=.37;
-        jar.position.y=-.51-open*.49;
-        ledge.visible=!heat;
+        jar.position.set(tea?3.51:0,tea?1.85:-.51-open*.49,tea?.42:0);
+        jar.rotation.x=tea?1.22:0;
+        if(tea)lid.visible=dollop.visible=hills.visible=false;
+        ledge.visible=!heat&&!tea;
         ledge.position.y=jar.position.y-1.83;
         dollop.position.y=.18+open*.79;
         lid.position.set(-1.32*(1-open),.02+open*2.23,.14);lid.rotation.z=(1-open)*1.29;
@@ -1138,6 +1163,10 @@ export const controller = String.raw`(() => {
         });
       });
       const kettle=mesh(new T.PlaneGeometry(15,8),new T.MeshBasicMaterial({map:maps[1]}),0,0,-2);
+      const crisp=mesh(new T.SphereGeometry(1,84,50),new T.MeshStandardMaterial({
+        map:maps[2],bumpMap:maps[2],bumpScale:.12,roughness:.49
+      }),0,0,0);
+      crisp.scale.set(8,5.7,1.85);
       const tray=parts(0,-1,0,()=>{
         box(0,1,-.76,5.12,2,.24,"#99613c");
         box(0,-.28,.81,5.12,.51,.18,"#c59668");
@@ -1152,13 +1181,17 @@ export const controller = String.raw`(() => {
         wake();
       });
       anim.push((p,t)=>{
-        const q=progress,shop=q>.66,fry=q>.3&&!shop;
+        const q=progress,end=q>.955&&!reduce.matches,shop=q>.646&&!end,fry=q>.303&&q<.561,close=q>.127&&q<=.303;
+        main.toggleAttribute("data-end",end);
+        main.toggleAttribute("data-crisp",close);
+        crisp.visible=close;crisp.rotation.set(-.06+dy,q*3.8-1.08,.1);
         main.toggleAttribute("data-box",shop);
         main.toggleAttribute("data-fry",fry);
-        tray.visible=shop;kettle.visible=fry;chips.visible=!shop;
+        tray.visible=shop;kettle.visible=fry;chips.visible=end||q<.127;
+        chips.position.y=end?-1.42:0;chips.scale.setScalar(end?1.62:1);
         chips.rotation.z=t*.19+p*4;
         bags.forEach((bag,i)=>{
-          bag.visible=shop?quantities[i]>0:!fry&&i===0;
+          bag.visible=shop?quantities[i]>0:q<.127&&i===0;
           bag.scale.setScalar(shop?.47:1);
           bag.position.set(shop?(i-1.5)*1.21:0,shop?.18*(quantities[i]-1):0,0);
           bag.rotation.y=dx*.37;bag.rotation.z=shop?.05*(i-2):-.024;
@@ -1279,17 +1312,25 @@ export const controller = String.raw`(() => {
           }
         }),
       );
-      const entrance=group(0,0,0,root);
-      const inside=model.children.slice(0,98);
-      for(let j=0;j<9;j++)for(let i=0;i<16;i++){
-        const a=i*tau/16;
-        const wall=new T.Mesh(new T.PlaneGeometry(1.535,1.43),new T.MeshBasicMaterial({
-          map:maps[6+(i*7+j*5)%6],side:T.DoubleSide,color:new T.Color().setScalar((j+i)%5===0?.51:.96)
-        }));
-        wall.position.set(4*Math.sin(a),j*1.5-5,4*Math.cos(a));wall.rotation.y=a+P;
-        entrance.add(wall);
+      // Each band occupies the angle and apparent radius measured at the entrance.
+      const entrance=group(),inside=model.children.slice(0,98);
+      const radii=[29,33,37,42,48,56,66,80,101,136,194];
+      const screen=new T.MeshBasicMaterial({map:maps[6],side:T.DoubleSide});
+      for(let j=0;j<10;j++)for(let i=0;i<16;i++){
+        const geo=new T.PlaneGeometry(1,1,10,1),v=geo.attributes.position,uv=geo.attributes.uv;
+        for(let k=0;k<v.count;k++){
+          const u=uv.getX(k),h=uv.getY(k),a=.055+(i+.016+.968*u)*P/8;
+          const r=radii[j]+(.027+.946*h)*(radii[j+1]-radii[j]);
+          v.setXYZ(k,4*Math.cos(a),7.16-373/r,4*Math.sin(a));
+          uv.setXY(k,(i+.01+.98*u)/16,(j+.02+.96*h)/10);
+        }
+        entrance.add(new T.Mesh(geo,screen));
       }
-      anim.push(()=>{entrance.visible=progress<.193;for(const wall of inside)wall.visible=!entrance.visible;});
+      anim.push(()=>{
+        entrance.visible=progress<.121;
+        entrance.rotation.y=fade(progress,0,.117)*P*.79;
+        for(const wall of inside)wall.visible=!entrance.visible;
+      });
       const ground=disc(4.12,.04,-5.73,"#d7b68c");
       ground.material=new T.ShaderMaterial({
         vertexShader:"varying vec3 where;void main(){where=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
@@ -1568,19 +1609,57 @@ export const controller = String.raw`(() => {
         });
         decks.push(card);
       });
+      // Four tapered arms share a continuous curved, reflective surface.
+      const prism=new T.SphereGeometry(1,128,64),vertices=prism.attributes.position;
+      for(let j=0;j<vertices.count;j++){
+        const x=vertices.getX(j),y=vertices.getY(j),z=vertices.getZ(j);
+        const a=Math.atan2(y,x),r=Math.hypot(x,y),tip=Math.pow(Math.abs(Math.cos(2*a)),9);
+        const length=1+1.74*tip*Math.pow(r,3);
+        vertices.setXYZ(j,x*length,y*length,z*(1-.7*r*r)+.54*(x*x-y*y));
+      }
+      prism.computeVertexNormals();
+      const chrome=polished("#382568",1.7);
+      chrome.roughness=.13;chrome.metalness=.87;
+      const star=mesh(prism,chrome,0,0,0);
       anim.push(()=>{
-        const q=progress,hero=q<.25||q>.92,flash=q>=.25&&q<.39;
-        main.toggleAttribute("data-flash",flash);
-        main.toggleAttribute("data-deck",!hero&&!flash);
-        main.toggleAttribute("data-console",hero);
-        root.visible=!flash;root.rotation.set(0,0,0);root.scale.setScalar(Math.min(1,camera.aspect));
+        const q=progress,u=Math.min(q,1-q);
+        const hero=u<.061,carousel=u>=.061&&u<.222;
+        const bright=q>.295&&q<.384,sculpt=q>.565&&q<.732;
+        const spark=!sculpt&&!hero&&!carousel&&!bright&&(q<.295||q>.775);
+        main.toggleAttribute("data-flash",bright);
+        main.toggleAttribute("data-deck",!(hero||bright||sculpt));
+        main.toggleAttribute("data-console",hero||sculpt);
+        main.toggleAttribute("data-carousel",carousel);
+        main.toggleAttribute("data-prism",sculpt);
+        main.toggleAttribute("data-rise",q>.468&&q<.565);
+        root.rotation.set(0,0,0);root.scale.setScalar(Math.min(1,camera.aspect));
         root.position.set(0,0,0);camera.position.set(0,0,9);camera.lookAt(0,0,0);
-        const reveal=fade(q,.52,.69);
+        star.visible=spark||sculpt||bright;
+        star.position.x=sculpt?2.23:0;
+        star.rotation.set(sculpt?.38+dy:0,sculpt?-.47+dx:0,sculpt?-.24+(q-.66)*4:0);
+        star.scale.setScalar(bright?2.42:spark?.23:1.08);
+        chrome.emissive.setHex(sculpt?0x090318:0xf4edff);
         decks.forEach((card,i)=>{
-          card.visible=hero?i===0:true;
-          card.position.set(hero?2.69:(i-2)*(2+1.8*reveal)+(.74-q)*9,hero?0:1.38*Math.sin(i*4)*(1-reveal),0);
-          card.scale.set(hero?.97:reveal*.52+.54,hero?1.22:reveal*.76+.52,1);
-          card.rotation.y=dx*.43;
+          card.visible=hero?i===0:!star.visible;
+          if(!card.visible)return;
+          const angle=(i-2)*tau/5+(q<.5?u-.12:.12-u)*6;
+          const pan=fade(q,.405,.53);
+          const metal=i===2&&q>.434&&q<.523;
+          if(!card.userData.print){
+            card.userData.print=card.children[0].material;
+            card.userData.nickel=polished("#b2afbd",.85);
+          }
+          card.children[0].material=metal?card.userData.nickel:card.userData.print;
+          card.position.set(hero?2.97:carousel?3.65*Math.sin(angle):(i-2)*3.44+Math.sin(i*2)*pan,
+            hero?-.5:carousel?-.28:1.5*Math.cos(i*2.4)-pan*1.6,
+            carousel?3.65*(Math.cos(angle)-1):hero?0:-pan*1.3);
+          card.scale.set(hero?.86:carousel?.93:1,hero?1.77:carousel?2.05:1,1);
+          card.rotation.y=carousel?angle:dx*.43;
+          if(metal){
+            card.position.set(-.28,1.53,-.18);
+            card.scale.set(1.12,1.32,1);
+            card.rotation.y=dx*.54+.18;
+          }
         });
       });
       break;
@@ -2588,7 +2667,7 @@ export const controller = String.raw`(() => {
         fragmentShader:"varying vec2 v;void main(){vec2 d=max(abs(v-.5)-vec2(.35,.31),vec2(0.));gl_FragColor=vec4(1.,.62,.73,.7*exp(-22.*length(d)));}"
       }));
       halo.position.set(0,-3.6,-3.125);scene.add(halo);
-      anim.push(()=>halo.visible=progress>.22);
+      anim.push(()=>halo.visible=progress>.222);
       for(const k of [-1,1]){
         const arm=new T.Mesh(new T.CylinderGeometry(.055,.04,.65,12),mat("#130f13"));
         arm.position.set(k*.24,.48,0);arm.rotation.z=k*.09;person.add(arm);
@@ -2596,7 +2675,7 @@ export const controller = String.raw`(() => {
       person.traverse(o=>{if(o.isMesh)o.material=new T.MeshBasicMaterial({color:"#0b090c"})});
       anim.push(p=>{
         const q=progress;
-        person.visible=q>.21;
+        person.visible=q>.15;
         featured.visible=q>.22;
         featured.material=scene.userData.exhibits[6+Math.max(0,Math.round(q*12)-4)];
         featured.scale.setScalar(.97+.03*Math.cos(q*tau*12));
@@ -3020,11 +3099,37 @@ export const controller = String.raw`(() => {
       break;
     }
     case "vesper": {
+      model.scale.set(.76,1,.76);
+      const range=Array.from({length:4},()=>model.clone());
+      range.forEach(m=>root.add(m));
+      const meal=new T.Mesh(new T.BoxGeometry(5.12,2.87,.045),new T.MeshBasicMaterial({map:maps[0]}));
+      const field=new T.Mesh(new T.PlaneGeometry(13,6.45),new T.MeshBasicMaterial({map:maps[1]}));
+      scene.add(meal,field);
       anim.push(()=>{
-        const list=progress>.43&&progress<.565;
-        root.visible=!list;
-        if(list!==main.hasAttribute("data-list"))main.toggleAttribute("data-list",list);
-        root.rotation.set(.01,progress*tau,-.32*Math.pow(Math.cos(progress*P),8));
+        const q=progress,u=Math.min(q,1-q),list=q>.457&&q<.542;
+        const table=u>.375&&!list&&q<.55,night=q>.541&&q<.628;
+        const tasting=q>.628&&q<.71,menu=u>.298&&u<.376&&!tasting;
+        const hero=u<.056;
+        main.toggleAttribute("data-list",list);
+        main.toggleAttribute("data-night",night);
+        main.toggleAttribute("data-line",menu);
+        main.toggleAttribute("data-meal",table||tasting);
+        main.toggleAttribute("data-cork",hero);
+        root.visible=!(list||night||table||tasting);
+        meal.visible=table||tasting;field.visible=night;
+        meal.position.set(-2.22,table?1.45:-2.21,0);
+        field.position.set(.26*Math.sin(q*tau),-.12,0);
+        field.rotation.y=dx*.2;
+        root.position.set(0,menu?-1.31:0,0);
+        root.scale.setScalar(Math.min(1,camera.aspect)*(menu?.38:1.22));
+        root.rotation.set(0,dx*.2,hero?-.35*(1-fade(u,.012,.056)):0);
+        model.rotation.y=.18*Math.sin(q*tau*4);
+        range.forEach((item,i)=>{
+          item.visible=menu;
+          item.position.x=[-10,-5,5,10][i];
+          item.scale.copy(model.scale).multiplyScalar([.54,1,.67,.5][i]);
+        });
+        camera.position.set(0,0,9);camera.lookAt(0,0,0);
       });
       break;
     }
@@ -3338,7 +3443,7 @@ export const controller = String.raw`(() => {
     dy=reduce.matches?0:dy+(aimY-dy)*follow;
     const [p,shiftX,shiftY,dolly,exposure,balance]=sample(progress);
     grade(progress);
-    if(tag==="rotunda"||tag==="the-long-light")main.toggleAttribute("data-entry",progress<(tag==="rotunda"?.22:.065));
+    if(tag==="rotunda"||tag==="the-long-light")main.toggleAttribute("data-entry",progress<(tag==="rotunda"?.156:.065));
     if(tag==="dyenn")main.toggleAttribute("data-open",progress>.43&&progress<.59);
     keyLight.intensity=2.3+exposure*2;
     keyLight.position.x=-4-balance*9+dx*3;
@@ -3378,9 +3483,9 @@ export const controller = String.raw`(() => {
     if (dial) dial.textContent = "0" + (step + 1);
     root.position.y = Math.sin(t * 1.6) * 0.045-shiftY*3.6;
     if (tag === "rotunda") {
-      const entry=fade(progress,.04,.245);
+      const entry=fade(progress,.105,.179);
       const angle = (entry * P) / 2;
-      camera.position.set(0, 5.15 - 9.49 * entry, 1.98 * entry);
+      camera.position.set(0, 7.16-8.62*fade(progress,0,.114)-2.88*entry, 1.98 * entry);
       camera.lookAt(
         0,
         camera.position.y - Math.cos(angle),
