@@ -5,7 +5,7 @@ const fs = require("fs"),
 (async () => {
   const h = all.heliotrope;
   const skins = [];
-  for (const j of [3, 6, 11]) {
+  for (const j of [3, 6, 11, 0]) {
     const pixels = await sharp("data/lighting/heliotrope-" + j + "-ref.png")
       .removeAlpha()
       .raw()
@@ -13,7 +13,7 @@ const fs = require("fs"),
     const buf = Buffer.alloc(113 * 162 * 3);
     const rows = h.parts[0][1];
     const silhouette =
-      j === 11
+      j === 11 || j === 0
         ? rows.map((r) => r.slice(1))
         : j === 6
           ? [

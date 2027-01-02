@@ -25,20 +25,20 @@ export const subjectGeometry = String.raw`
       side:T.DoubleSide,alphaTest:.3,bumpMap:tex,bumpScale:pastry?.042:.012
     });
     if(tag==="heliotrope" && data.marble){
-      const [front,profile,rightSide]=await Promise.all(data.marble.map(async ink=>{
+      const [front,profile,rightSide,opening]=await Promise.all(data.marble.map(async ink=>{
         const bitmap=await createImageBitmap(new Blob([Uint8Array.from(atob(ink),c=>c.charCodeAt(0))],{type:"image/webp"}));
         const map=new T.Texture(bitmap);
         map.colorSpace=T.SRGBColorSpace;
         map.needsUpdate=true;
         return map;
       }));
-      const turn={value:0};
-      anim.push(()=>{turn.value=marblePose();});
+      const turn={value:0},startMix={value:1};
+      anim.push(()=>{turn.value=marblePose();startMix.value=1-fade(progress,0,1/12);});
       skin.onBeforeCompile=shader=>{
-        Object.assign(shader.uniforms,{rightSide:{value:rightSide},front:{value:front},profile:{value:profile},turn});
-        shader.fragmentShader="uniform sampler2D front,profile,rightSide;uniform float turn;\n"+shader.fragmentShader.replace(
+        Object.assign(shader.uniforms,{opening:{value:opening},startMix,rightSide:{value:rightSide},front:{value:front},profile:{value:profile},turn});
+        shader.fragmentShader="uniform sampler2D front,profile,rightSide,opening;uniform float turn,startMix;\n"+shader.fragmentShader.replace(
           "#include <map_fragment>",
-          "#include <map_fragment>\nvec3 ink=mix(texture2D(front,vMapUv).rgb,texture2D(profile,vMapUv).rgb,smoothstep(.51,.85,turn));diffuseColor.rgb=mix(texture2D(rightSide,vMapUv).rgb,ink,smoothstep(.05,.42,turn))*.81;"
+          "#include <map_fragment>\nvec3 ink=mix(texture2D(front,vMapUv).rgb,texture2D(profile,vMapUv).rgb,smoothstep(.51,.85,turn));diffuseColor.rgb=mix(mix(texture2D(rightSide,vMapUv).rgb,texture2D(opening,vMapUv).rgb*.72,startMix),ink,smoothstep(.05,.42,turn))*.81;"
         ).replace("#include <emissivemap_fragment>","totalEmissiveRadiance*=diffuseColor.rgb*1.35;");
       };
     }
