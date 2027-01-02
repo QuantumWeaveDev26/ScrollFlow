@@ -47,6 +47,28 @@ export async function POST(req: Request) {
     "name label headline intro button secondary services service1 detail1 service2 detail2 service3 detail3 closing".split(
       " ",
     );
+  const fixed: Record<string, string> = {};
+  if (copyOnly && !input.existing) {
+    for (const [field, value] of [
+      ["name", input.brand],
+      ["headline", input.headline],
+    ] as const) {
+      if (typeof value === "string" && value.trim() && value.length <= 120)
+        fixed[field] = value.trim();
+    }
+  }
+  const scopes: Record<string, string[]> = {
+    intro: ["label", "headline", "intro", "button", "secondary"],
+    services: copyKeys.slice(6, 13),
+    closing: ["closing"],
+  };
+  const limited =
+    copyOnly &&
+    typeof input.scope === "string" &&
+    Object.hasOwn(scopes, input.scope);
+  const requested = (limited ? scopes[input.scope] : copyKeys).filter(
+    (k: string) => !(k in fixed),
+  );
   const edit = !!input.current;
   if (
     edit &&
@@ -114,37 +136,23 @@ export async function POST(req: Request) {
                 minItems: 4,
                 maxItems: 7,
                 items: {
-                  type: "object",
-                  properties: {
-                    shape: {
-                      type: "string",
-                      enum: [
-                        "sun",
-                        "moon",
-                        "star",
-                        "cloud",
-                        "ridge",
-                        "wave",
-                        "tree",
-                        "tower",
-                        "planet",
-                        "leaf",
-                        "ring",
-                        "petal",
-                        "arch",
-                        "diamond",
-                      ],
-                    },
-                    x: { type: "integer", minimum: 0, maximum: 100 },
-                    y: { type: "integer", minimum: 0, maximum: 100 },
-                    size: { type: "integer", minimum: 5, maximum: 65 },
-                    tone: {
-                      type: "string",
-                      enum: ["light", "bright", "deep", "soft"],
-                    },
-                  },
-                  required: ["shape", "x", "y", "size", "tone"],
-                  additionalProperties: false,
+                  type: "string",
+                  enum: [
+                    "sun",
+                    "moon",
+                    "star",
+                    "cloud",
+                    "ridge",
+                    "wave",
+                    "tree",
+                    "tower",
+                    "planet",
+                    "leaf",
+                    "ring",
+                    "petal",
+                    "arch",
+                    "diamond",
+                  ],
                 },
               },
             },
@@ -159,7 +167,7 @@ export async function POST(req: Request) {
       ? " Include appTitle and columns, an array of short field labels for the record type being managed. Do not include status, passwords or private credentials."
       : "") +
     (visual
-      ? " Compose an original layered poster for this brand in scene. Set sky, then draw elements back to front. x,y are center percentages from top left, size is percent of canvas. Spread subjects across the canvas. Use coherent landscape or abstract shapes."
+      ? " Compose an original layered poster for this brand in scene. Choose sky and 4 to 7 complementary shape names in elements from background to foreground. Start with a focal shape in the upper right of the canvas. Use coherent landscape or abstract shapes."
       : "");
   const system =
     "You design compelling multi-page websites. Return only one JSON object. Allowed fields: " +
@@ -168,7 +176,7 @@ export async function POST(req: Request) {
     ". Use the JSON schema types. No HTML. Use concrete, concise copy in the requested language. Never output field instructions or placeholders. No claims about origin, customer counts, dates, event schedules or history unless supplied. Never invent reviews, metrics, prices, dates, delivery timelines, guarantees, availability or contact details. Answer FAQs using only supplied facts. " +
     (edit
       ? "Return ONLY changed fields. Preserve everything else. For service or FAQ edits return the complete group."
-      : "Write ALL required fields. Keep headline under 9 words, story under 50 words and other values under 22 words. Use distinct, specific service names.");
+      : "Write ALL required fields. Keep headline under 9 words, story under 26 words and other values under 12 words. Use distinct, specific service names.");
   const generate = async (abort: AbortSignal) => {
     try {
       const signal = AbortSignal.any([abort, AbortSignal.timeout(180000)]);
@@ -193,11 +201,11 @@ export async function POST(req: Request) {
                   type: "object",
                   properties: copyOnly
                     ? Object.fromEntries(
-                        copyKeys.map((k) => [k, { type: "string" }]),
+                        requested.map((k) => [k, { type: "string" }]),
                       )
                     : { ...properties, ...extras },
                   required: copyOnly
-                    ? copyKeys
+                    ? requested
                     : [
                         ...(edit ? [] : keys.slice(0, -1)),
                         ...Object.keys(extras),
@@ -212,7 +220,11 @@ export async function POST(req: Request) {
                     ? (input.existing
                         ? "Follow the edit request using the provided existing text. Preserve all unrelated content. Translate all copy when asked. "
                         : "") +
-                      "Write only website copy for the business in the brief. Use their language. Return JSON with name (brand), label (category), headline (up to 7 words), intro (one sentence), button (short contact action), secondary (short link to highlights), services (section heading), three distinct service titles with matching detail sentences, and closing (contact heading). Do not invent prices, contact details, metrics, reviews or guarantees. Keep each field under 20 words."
+                      (limited
+                        ? "Rewrite only " +
+                          requested.join(", ") +
+                          " as concise website copy in the requested language. Return one JSON object. Preserve supplied facts. No invented claims or offers."
+                        : "Write only website copy for the business in the brief. Use their language. Return JSON with name (brand), label (category), headline (up to 7 words), intro (one sentence), button (short contact action), secondary (short link to highlights), services (section heading), three distinct service titles with matching detail sentences, and closing (contact heading). Do not invent prices, contact details, metrics, reviews or guarantees. Use 1-3 words per title and 6-10 words per sentence.")
                     : system,
                 },
                 { role: "user", content: raw },
@@ -228,10 +240,36 @@ export async function POST(req: Request) {
         const content = (await res.json()).choices[0].message.content;
         try {
           const plan = JSON.parse(content);
+          if (copyOnly) Object.assign(plan, fixed);
+          if (!copyOnly && visual && Array.isArray(plan?.scene?.elements)) {
+            // Decode compact model choices into the existing editable scene format.
+            const layers = [
+              [69, 27, 22, "bright"],
+              [25, 23, 12, "light"],
+              [48, 73, 60, "deep"],
+              [24, 69, 32, "soft"],
+              [77, 67, 30, "bright"],
+              [43, 40, 9, "light"],
+              [60, 85, 25, "deep"],
+            ];
+            plan.scene.elements = plan.scene.elements.map(
+              (shape: string, i: number) => {
+                if (typeof shape !== "string") return shape;
+                const [x, y, size, tone] = layers[i];
+                if (shape === "wave" || shape === "ridge")
+                  return { shape, x: 50, y: 70 + i * 3, size: 65, tone };
+                return { shape, x, y, size, tone };
+              },
+            );
+          }
           if (
             plan &&
             Object.keys(plan).length &&
-            (edit ||
+            ((limited &&
+              requested.every(
+                (k: string) => typeof plan[k] === "string" && plan[k].trim(),
+              )) ||
+              edit ||
               ["name", "headline", "intro", "service1"].every(
                 (k) => typeof plan[k] === "string" && plan[k].trim(),
               ))

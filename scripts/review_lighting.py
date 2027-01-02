@@ -1,6 +1,7 @@
 import json,sys
 from fit_lighting import rows,load,loss,folder,Path
 stage=sys.argv[1]
+baseline=sys.argv[2] if len(sys.argv)>2 else 'base'
 lights=Path('src/lib/sceneLighting.json')
 keys=json.loads(lights.read_text())
 report=[]
@@ -8,7 +9,7 @@ for slug in rows:
  scores=[]
  for j in range(13):
   ref=load(slug,j,"ref")
-  before=float(loss(load(slug,j,'base'),ref))
+  before=float(loss(load(slug,j,baseline),ref))
   after=float(loss(load(slug,j,stage),ref))
   scores.append([before,after])
   if stage=='trial' and after>before-.03:
@@ -29,5 +30,5 @@ print([(r['slug'],round(r['delta'],3)) for r in report if r['slug'] in ['sprig',
 <input type=range value=0 min=0 max=12 aria-label="Timeline"><script>
 const data="""+json.dumps(report)+""",stage='"""+stage+"""',select=document.querySelector('select'),range=document.querySelector('input'),button=document.querySelector('button');
 data.forEach(r=>select.add(new Option(r.slug,r.slug)));
-function show(){const row=data[select.selectedIndex],j=+range.value;document.querySelectorAll('img').forEach((e,i)=>e.src=row.slug+'-'+j+'-'+['ref','base',stage][i]+'.png');document.querySelector('#stats').textContent=Math.round(j/12*100)+'% scroll · Scene mean error '+row.before.toFixed(2)+' → '+row.after.toFixed(2)+' · Current pose '+row.poses[j].map(n=>n.toFixed(2)).join(' → ')}
+function show(){const row=data[select.selectedIndex],j=+range.value;document.querySelectorAll('img').forEach((e,i)=>e.src=row.slug+'-'+j+'-'+['ref','"""+baseline+"""',stage][i]+'.png');document.querySelector('#stats').textContent=Math.round(j/12*100)+'% scroll · Scene mean error '+row.before.toFixed(2)+' → '+row.after.toFixed(2)+' · Current pose '+row.poses[j].map(n=>n.toFixed(2)).join(' → ')}
 select.onchange=range.oninput=show;let t;button.onclick=()=>{if(t){clearInterval(t);t=null;button.textContent='Play'}else{button.textContent='Pause';t=setInterval(()=>{range.value=(+range.value+1)%13;show()},650)}};show()</script>""",encoding='utf8')

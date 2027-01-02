@@ -18,6 +18,24 @@ export const subjectGeometry = String.raw`
       emissive:0xffffff,emissiveIntensity:.41,color:0xababab,
       side:T.DoubleSide,alphaTest:.3,bumpMap:tex,bumpScale:pastry?.042:.012
     });
+    if(tag==="heliotrope" && data.marble){
+      const [front,profile]=await Promise.all(data.marble.map(async ink=>{
+        const bitmap=await createImageBitmap(new Blob([Uint8Array.from(atob(ink),c=>c.charCodeAt(0))],{type:"image/webp"}));
+        const map=new T.Texture(bitmap);
+        map.colorSpace=T.SRGBColorSpace;
+        map.needsUpdate=true;
+        return map;
+      }));
+      const turn={value:0};
+      anim.push(()=>{turn.value=Math.sin(progress*P)**2;});
+      skin.onBeforeCompile=shader=>{
+        Object.assign(shader.uniforms,{front:{value:front},profile:{value:profile},turn});
+        shader.fragmentShader="uniform sampler2D front,profile;uniform float turn;\n"+shader.fragmentShader.replace(
+          "#include <map_fragment>",
+          "#include <map_fragment>\nvec3 ink=mix(texture2D(front,vMapUv).rgb,texture2D(profile,vMapUv).rgb,smoothstep(.51,.85,turn));diffuseColor.rgb=mix(diffuseColor.rgb,ink*.57,smoothstep(.05,.46,turn));"
+        ).replace("#include <emissivemap_fragment>","totalEmissiveRadiance*=diffuseColor.rgb*1.35;");
+      };
+    }
     if(tag==="knitwear"){
       // Reuse the knit relief for the cream, cobalt and ochre yarn bands.
       const pattern={value:0};
@@ -298,6 +316,12 @@ export const subjectGeometry = String.raw`
     if(tag==="house"){
       const outro=progress>.45&&progress<.55;
       if(outro!==main.hasAttribute("data-outro"))main.toggleAttribute("data-outro",outro);
+    }
+    if(tag==="heliotrope"){
+      const turn=Math.sin(progress*P)**2;
+      assembly.rotation.set(dy*.2,dx*.36-.17*turn,0);
+      assembly.position.set(.15*turn+.14*Math.sin(progress*tau)**2,-.11*turn,0);
+      assembly.scale.setScalar(size*(1+.055*turn));
     }
     if(tag==="aurora")assembly.rotation.set(0,cycle*.08,0);
     assembly.position.set(0,tag==="mire"?wave*1.1:.07*cycle,0);

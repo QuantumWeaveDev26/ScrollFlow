@@ -348,6 +348,7 @@ export function TemplateDetailActions({
           ? {
               prompt: request.trim() || brief,
               copyOnly: true,
+              scope,
               ...(request.trim()
                 ? {
                     existing: Object.fromEntries(

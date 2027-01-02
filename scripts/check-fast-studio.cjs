@@ -1,0 +1,80 @@
+const { spawn } = require("node:child_process"),
+  assert = require("node:assert/strict"),
+  http = require("node:http");
+const origin = "http://127.0.0.1:3227",
+  mock = http.createServer(async (req, res) => {
+    let buf = "";
+    for await (const part of req) buf += part;
+    const schema = JSON.parse(buf).response_format.schema;
+    const plan = Object.fromEntries(
+      schema.required.map((k) => [
+        k,
+        k === "scene"
+          ? { sky: "sand", elements: ["sun", "star", "ridge", "tree"] }
+          : "Test",
+      ]),
+    );
+    res.end(
+      JSON.stringify({
+        choices: [{ message: { content: JSON.stringify(plan) } }],
+      }),
+    );
+  });
+mock.listen(18488, "127.0.0.1", async () => {
+  const server = spawn(
+    process.execPath,
+    [
+      "node_modules/next/dist/bin/next",
+      "start",
+      "-p",
+      "3227",
+      "-H",
+      "127.0.0.1",
+    ],
+    {
+      env: {
+        ...process.env,
+        STUDIO_MODEL_URL: "http://127.0.0.1:18488",
+        SCROLLFLOW_AI_KEY: "test",
+        STUDIO_ORIGIN: origin,
+      },
+    },
+  );
+  try {
+    await new Promise((r) => setTimeout(r, 3500));
+    async function build(params) {
+      const r = await fetch(origin + "/api/studio", {
+        method: "POST",
+        headers: { origin, "content-type": "application/json" },
+        body: JSON.stringify({ prompt: "Bakery", ...params }),
+      });
+      assert.equal(r.status, 200);
+      return (await r.json()).plan;
+    }
+    for (const [scope, n] of [
+      ["intro", 5],
+      ["services", 7],
+      ["closing", 1],
+      ["all", 14],
+    ])
+      assert.equal(
+        Object.keys(await build({ scope, copyOnly: true })).length,
+        n,
+      );
+    const plan = await build({
+      copyOnly: true,
+      brand: "Hearth",
+      headline: "Daily bread",
+    });
+    assert.equal(plan.name, "Hearth");
+    assert.equal(plan.headline, "Daily bread");
+    const { scene } = await build({});
+    assert.equal(scene.elements.length, 4);
+    assert.equal(scene.elements[2].shape, "ridge");
+    assert.equal(scene.elements[2].size, 65);
+    console.log("PASS all scopes, fixed text and scene expansion");
+  } finally {
+    server.kill();
+    mock.close();
+  }
+});

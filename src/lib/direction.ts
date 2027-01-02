@@ -467,7 +467,9 @@ body.directed .journey:has(figure.ready) .scene-nav{bottom:8px}
 [data-template=dipt] .journey main article h1{font:italic 1000 6.7vw/.92 Georgia}
 :is([data-template=dipt],[data-template=splash]) .journey main article{width:39%}
 [data-template=vesper] .journey main .word{white-space:normal;width:68%;font-size:11vw;line-height:.84;letter-spacing:-.075em;top:47%}
-[data-template=heliotrope] .journey main .word{white-space:normal;font:400 7vw/.91 Georgia;width:80%;text-align:center;top:38%}
+body.directed[data-template=heliotrope] .journey main .word{white-space:normal;font:400 7vw/.92 Georgia;width:76%;columns:2;column-gap:34vw;letter-spacing:-.065em;text-align:center;top:42%;overflow-wrap:anywhere}
+
+body.directed[data-template=heliotrope] .journey main article h1{font:400 2.4vw/1 Georgia}
 [data-template=fluxora] .journey main article h1{font:600 4.5vw/.95 Arial}
 [data-template=windrose] .journey main .word{font-size:clamp(5vw,var(--title-size),20vw);letter-spacing:-.06em}
 [data-template=grana] .journey main article h1{font:400 5vw/.99 Georgia}
