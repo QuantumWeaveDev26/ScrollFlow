@@ -1,3 +1,4 @@
+import {sprigSite} from "./sprig";
 import { chapters } from "./chapters";
 import { direction } from "./direction";
 import { motionStyles, scripts } from "./motion";
@@ -261,6 +262,23 @@ const motifs = [
   "stack",
   "bloom",
 ];
+const sceneHeadlines:Record<string,string>={
+  house:"An Island Villa, One Scroll Away", "rann-mahal":"Where the light rests",
+  vesper:"Cabernet Sauvignon",ora:"Time. Redefined.", dipt:"Cold heart. Hot coat.",
+  hissy:"Soda that can’t sit still.", tourage:"Le Classique", grana:"Grana makes you grand.",
+  "last-train":"Tonkotsu",holler:"Sea salt & cider vinegar",windrose:"Mistral",
+  splash:"Born to be dunked.",shizuku:"Matcha",coldfront:"Melt on purpose.",
+  coffee:"Discover the Superior Taste in Every Sip!",synapse:"Systems that answer first",
+  ondine:"Your skin, finally",glazier:"Strawberry Milk",oscilla:"Every part on show.",
+  concave:"Moth Season",etale:"The hush between tides.",heliotrope:"Turn toward the light.",
+  saanjh:"Udaipur",otis:"Hey, I’m Otis",selene:"Beyond the pale blue.",
+  naiade:"Born in still water. Worn after dark.",glacier:"Frozen in time",
+  fluxora:"Technology crafted for all, not machines",visor:"Future Vision",
+  monsoon:"Weather any storm",aurora:"Design that lights the way",
+  "burger-stack":"Flavour in every layer.", "coffee-spiral-scroll":"Pour in spirals.",
+  knitwear:"It starts with one thread.", "protein-bars":"Berry Oat",
+  "moss-island":"Measure the Living Planet"
+};
 export function defaults(item: CatalogItem): Copy {
   const [bgColor, accentColor, accentSecondary] =
     scenery[item.slug]?.split(" ").map(hex=>"#"+hex) ?? palettes[(item.featuredRank - 1) % 10];
@@ -268,25 +286,25 @@ export function defaults(item: CatalogItem): Copy {
   const sprig = item.slug === "sprig";
   return {
     brandTitle: item.title,
-    headline: sprig ? "Rhubarb" : item.title,
-    eyebrow: sprig ? "Botanical soda · 01" : (intros[item.slug]?.[0] ?? item.category),
+    headline: sprig ? "Rhubarb" : (sceneHeadlines[item.slug] ?? item.title),
+    eyebrow: sprig ? "Sparkling botanical soda" : (intros[item.slug]?.[0] ?? item.category),
     subtitle: sprig
-      ? "Bright rhubarb, pink peppercorn and a crisp sparkling finish."
+      ? "Forced rhubarb, pink grapefruit and a crack of pink peppercorn. Tart, bright, a little bit loud."
       : (intros[item.slug]?.[1] ?? item.description),
-    primaryCta: sprig ? "Order a case" : "Get in touch",
-    secondaryCta: sprig ? "Discover the blend" : "Explore",
+    primaryCta: sprig ? "Add a 12-pack" : "Get in touch",
+    secondaryCta: sprig ? "Flavours" : "Explore",
     contactEmail: "hello@yourbrand.com",
-    bgColor,
-    accentColor,
-    accentSecondary,
-    services: sprig ? "Inside the can" : "Highlights",
+    bgColor:sprig?"#faeeed":bgColor,
+    accentColor:sprig?"#be4763":accentColor,
+    accentSecondary:sprig?"#421322":accentSecondary,
+    services: sprig ? "Stockists" : "Highlights",
     service1: chapter?.[0] ?? "Approach",
     detail1: chapter?.[1] ?? "Share the idea behind your work.",
     service2: chapter?.[2] ?? "Process",
     detail2: chapter?.[3] ?? "Describe how your team works.",
     service3: chapter?.[4] ?? "Results",
     detail3: chapter?.[5] ?? "Show what customers can expect.",
-    closing: sprig ? "Stock your fridge" : "Let’s talk",
+    closing: sprig ? "Your fridge" : "Let’s talk",
   };
 }
 function art(shape: string, seed: number, brand: string) {
@@ -344,6 +362,7 @@ export function templateSite(item: CatalogItem, changes: Copy = {}) {
         : initial[k]
       : esc(v);
   }
+  if(item.slug==="sprig")return sprigSite(c);
   const shot = direction(item.slug,c);
   const seed = item.featuredRank - 1;
   const shape =

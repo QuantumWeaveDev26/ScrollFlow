@@ -7,6 +7,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
+    "test:templates": "node scripts/check-template-copy.cjs",
+    "calibrate:templates": "npm run build && node scripts/calibrate-scenes.cjs && npm run build",
     "test:studio": "node studio-runtime/e2e.mjs",
     "studio": "pwsh -NoProfile -File ./start-ai.ps1"
   },
@@ -25,6 +27,7 @@
     "fflate": "^0.8.4",
     "playwright-core": "^1.66.1",
     "prettier": "^3.10.3",
+    "sharp": "^0.35.6",
     "typescript": "^5"
   }
 }

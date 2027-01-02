@@ -1,0 +1,314 @@
+// Profile rows are [height, left edge, right edge] in reference coordinates.
+// Front-facing UVs follow the measured outline. The hidden back is reconstructed.
+export const subjectGeometry = String.raw`
+  let sculpted=null;
+  const surfaceData=JSON.parse(document.body.dataset.subject||"null");
+  async function buildSubject(data,pose=false){
+    const source=Uint8Array.from(atob(data.ink),c=>c.charCodeAt(0));
+    const bitmap=await createImageBitmap(new Blob([source],{type:"image/webp"}));
+    const tex=new T.Texture(bitmap);
+    tex.colorSpace=T.SRGBColorSpace;
+    tex.anisotropy=4;
+    tex.needsUpdate=true;
+    const assembly=group();
+    const architectural=["saanjh","house","aurora"].includes(tag);
+    const pastry=["dipt","splash","tourage","last-train","coldfront","shizuku","grana"].includes(tag);
+    const skin=new T.MeshStandardMaterial({
+      map:tex,roughness:tag==="shizuku"?.26:.8,emissiveMap:tex,
+      emissive:0xffffff,emissiveIntensity:.41,color:0xababab,
+      side:T.DoubleSide,alphaTest:.3,bumpMap:tex,bumpScale:pastry?.042:.012
+    });
+    if(tag==="otis"){
+      maps[0].repeat.y=-1;maps[0].offset.y=1;
+      anim.push(()=>{
+        const wink=progress>.47&&progress<.552;
+        skin.map=skin.emissiveMap=wink?maps[0]:tex;
+        skin.emissiveIntensity=wink?.53:.6;
+      });
+    }
+    if(tag==="fluxora"){skin.color.setScalar(.25);skin.emissiveIntensity=.63;}
+    const unit=6.17/180;
+    for(const [offset,sections] of data.parts){
+      const uCount=72, vCount=116,vertices=[],uv=[],indices=[];
+      const first=sections[0][0],last=sections.at(-1)[0];
+      for(let v=0;v<=vCount;v++){
+        const y=first+(last-first)*v/vCount;
+        let index=1;
+        while(index<sections.length-1&&sections[index][0]<y)index++;
+        const a=sections[index-1],b=sections[index],f=(y-a[0])/(b[0]-a[0]);
+        const left=a[1]+f*(b[1]-a[1]),right=a[2]+f*(b[2]-a[2]);
+        const mid=(left+right)*.5,radius=(right-left)*.5;
+        for(let u=0;u<=uCount;u++){
+          const theta=tau*u/uCount-P/2;
+          const x=mid+radius*Math.sin(theta), nz=Math.cos(theta);
+          let depth=radius*(architectural?.17:pastry?.53:.59)*nz;
+          if(tag==="concave")depth*=.13;
+          if(tag==="moss-island")depth+=nz*(1.5*Math.sin(x*.65)*Math.cos(y*.72)+Math.sin(y*1.81));
+          if(tag==="knitwear")depth+=nz*.53*Math.sin(x*2.3);
+          if(tag==="hi-fire")depth*=.18;
+          if(nz>0){
+            if(tag==="tourage")depth+=2.3*Math.cos(x*.33+y*.055)*nz;
+            if(tag==="shizuku")depth+=.37*Math.sin(3.4*x)*nz;
+            if(tag==="coldfront")depth+=Math.sin(y*.43-x*.09)*nz*1.5;
+            const face={"fox-couture":pose?[202,36]:[169,101],mire:[136,45],ondine:[179,77],heliotrope:[177,84],otis:[132,96],visor:[210,94],fluxora:[139,71]}[tag];
+            if(face&&!pose){
+              const dx=x-face[0],dy=y-face[1];
+              const nose=Math.exp(-(dx*dx/32+dy*dy/103));
+              const sockets=Math.exp(-((Math.abs(dx)-14)**2/48+(dy+10)**2/26));
+              depth+=(nose*8-3*sockets)*nz;
+            }
+          }
+          const z=depth+offset*3;
+          // Compensate perspective at the initial camera position.
+          const correction=1-z*unit/9;
+          vertices.push((x-data.x-data.w/2)*unit*correction,(data.y+data.h/2-y)*unit*correction,z*unit);
+          uv.push((x-data.x)/data.w,(y-data.y)/data.h);
+          if(u&&v){
+            const q=v*(uCount+1)+u;
+            indices.push(q-uCount-2,q-1,q,q-uCount-2,q,q-uCount-1);
+          }
+        }
+      }
+      const geo=new T.BufferGeometry();
+      geo.setAttribute("position",new T.Float32BufferAttribute(vertices,3));
+      geo.setAttribute("uv",new T.Float32BufferAttribute(uv,2));
+      geo.setIndex(indices);geo.computeVertexNormals();
+      const part=new T.Mesh(geo,skin);
+      assembly.add(part);
+    }
+    if(pose){assembly.visible=false;return assembly}
+    const details=group(0,0,0,assembly);
+    if(tag==="fluxora"){
+      for(let i=0;i<2;i++){
+        const land=new T.PlaneGeometry(23,3,168,24),pos=land.attributes.position;
+        for(let j=0;j<pos.count;j++){
+          const x=pos.getX(j),y=pos.getY(j);
+          pos.setY(j,y+x*.28+.15*Math.sin(2*x)+.065*Math.cos(x*5));
+          pos.setZ(j,.15*Math.cos(x+y*6));
+        }
+        maps[i].wrapS=T.MirroredRepeatWrapping;maps[i].repeat.x=3;
+        const ridge=new T.Mesh(land,new T.MeshBasicMaterial({map:maps[i]}));
+        ridge.position.set(0,-.98-i*.94,-2+i*.34);assembly.add(ridge);
+      }
+    }
+    if(tag==="coldfront"||tag==="grana"){
+      for(let j=0;j<14;j++){
+        const a=j*2.4,r=2.5+.33*Math.sin(j);
+        const berry=new T.Mesh(ballGeo,mat(tag==="grana"?"#941c28":"#71132c"));
+        berry.scale.setScalar(.08+(j%4)*.043);
+        berry.position.set(Math.sin(a)*r,Math.cos(a)*r*.83,(j%3)*.41);
+        details.add(berry);
+      }
+    }
+    if(tag==="moss-island"){
+      const islands=[[-4.41,-.36,.29],[4.2,-.21,.33],[-4.46,2.32,.15],[3.7,1.8,.21],[-3.18,1.4,.13]];
+      for(const [x,y,scale] of islands){
+        const rock=assembly.children[0].clone();
+        rock.position.set(x,y,-.36);rock.scale.setScalar(scale);
+        rock.rotation.set(0,x*.18,y*.19);
+        details.add(rock);
+      }
+      const leaves=new T.InstancedMesh(ballGeo,mat("#75943f"),140);
+      const leaf=new T.Object3D();
+      for(let j=0;j<140;j++){
+        const x=rnd()*3.7-1.85,y=1.71-.25*x*x+rnd()*.18;
+        leaf.position.set(x,y,.4*rnd());
+        leaf.scale.set(.019,.033+rnd()*.097,.014);
+        leaf.rotation.z=rnd()*1.7-.85;leaf.updateMatrix();
+        leaves.setMatrixAt(j,leaf.matrix);
+      }
+      assembly.add(leaves);
+    }
+    if(tag==="stone-mill-matcha"){
+      for(let i=0;i<72;i++){
+        const bud=new T.Mesh(ballGeo,mat(i%2?"#59722f":"#8f9e46"));
+        bud.scale.set(.038,.083,.024);bud.position.set(rnd()*.73-.6,1+rnd()*3,rnd()*.7);
+        details.add(bud);
+      }
+    }
+    if(tag==="shizuku"){
+      const straw=new T.Mesh(new T.CylinderGeometry(.024,.025,1.38,16),mat("#344628"));
+      straw.position.set(.01,2.55,0);details.add(straw);
+    }
+    if(tag==="saanjh"){
+      const reflection=assembly.children[0].clone();
+      reflection.scale.y=-.74;reflection.position.y=-data.h*unit*.87;
+      reflection.material=skin.clone();reflection.material.transparent=true;reflection.material.opacity=.34;
+      assembly.add(reflection);
+    }
+    if(tag==="aurora"||tag==="house"){
+      const desert=tag==="aurora";
+      const ground=new T.PlaneGeometry(26,15,210,126);
+      ground.rotateX(-P/2);
+      const pos=ground.attributes.position,colors=[];
+      for(let i=0;i<pos.count;i++){
+        const x=pos.getX(i),z=pos.getZ(i);
+        const ridges=Math.sin(43*x+z*3+Math.cos(6*z))*Math.sin(31*z);
+        const grain=Math.sin(i*373.63)*Math.cos(i*.821);
+        const peak=(a,b,w)=>Math.exp(-((x-a)**2+(z-b)**2)/w);
+        const elevation=desert?0:4.5*peak(-3,-5,4)+3.5*peak(.5,-6,5)+2.8*peak(4,-1,6);
+        const rough=.15*ridges+.18*grain;
+        pos.setY(i,desert?-.57+.014*ridges+.006*grain:1.54+elevation*(1+rough*.31)+rough*.06);
+        const color=new T.Color(desert?0x604027:elevation>.15?0x364534:0x466170);
+        color.multiplyScalar(.74+rough+(desert?peak(-4,-3,8)*.7:0));
+        colors.push(color.r,color.g,color.b);
+      }
+      ground.setAttribute("color",new T.Float32BufferAttribute(colors,3));
+      ground.computeVertexNormals();
+      const terrain=new T.Mesh(ground,new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:desert?.88:.91}));
+      if(desert)terrain.scale.x=2;
+      if(!desert){
+        // Keep the waterline behind the villa.
+        terrain.position.z=-8;
+        terrain.position.y=-.25;
+      }
+      assembly.add(terrain);
+      if(desert){
+        const gate=new T.Mesh(new T.BoxGeometry(2.47,4.93,.1),new T.MeshBasicMaterial({color:0xe5b760}));
+        gate.position.set(-3.65,2.12,-3);gate.rotation.y=.34;gate.rotation.z=-.057;assembly.add(gate);
+        for(const [index,x,y,w,h] of [[0,-4.84,1.25,2.72,2.83],[1,-.94,1.69,6.21,3.67]]){
+          const shell=new T.PlaneGeometry(w,h,52,24),points=shell.attributes.position;
+          for(let j=0;j<points.count;j++){
+            const u=points.getX(j),v=points.getY(j);
+            points.setZ(j,.23*Math.cos(u*2+index)*Math.cos(v*1.3)+.06*Math.sin(u*9+v*4));
+          }
+          const cloud=new T.Mesh(shell,new T.MeshBasicMaterial({map:maps[index],transparent:true,depthWrite:false}));
+          cloud.position.set(x,y,-1.63);assembly.add(cloud);
+          anim.push((p,t)=>{cloud.position.x=x+.09*Math.sin(t*.33+index)+dx*.22;});
+        }
+        const shade=new T.Mesh(ballGeo,new T.MeshBasicMaterial({color:0x271508,transparent:true,opacity:.65}));
+        shade.scale.set(1.65,.025,.43);shade.position.set(.29,-.55,.05);assembly.add(shade);
+      }
+    }
+    const poses={};
+    if(data.poses){
+      for(const [key,form] of Object.entries(data.poses)){
+        poses[key]=await buildSubject(form,true);
+      }
+    }
+    model.visible=false;
+    sculpted={poses,assembly,details,architectural,pastry};
+  }
+  function positionSubject(p,t,shiftX,shiftY,dolly){
+    const {assembly,details,architectural,pastry}=sculpted;
+    const wave=Math.sin(p*P),cycle=Math.sin(p*tau);
+    const size=Math.min(1,camera.aspect/(surfaceData.w/180+.18));
+    const closeup=tag==="mire"?.55:tag==="ondine"?.45:pastry?.17:.12;
+    assembly.scale.setScalar(size*(1+closeup*wave));
+    assembly.rotation.set(dy*.32+.05*wave,dx*.52+(architectural?.08:pastry?.43:.21)*cycle,
+      (pastry?.11:.028)*Math.sin(p*P*4));
+    if(tag==="house"){
+      const outro=progress>.45&&progress<.55;
+      if(outro!==main.hasAttribute("data-outro"))main.toggleAttribute("data-outro",outro);
+    }
+    if(tag==="aurora")assembly.rotation.set(0,cycle*.08,0);
+    assembly.position.set(0,tag==="mire"?wave*1.1:.07*cycle,0);
+    if(tag==="mire"){
+      const q=progress,poses=sculpted.poses;
+      const active=q<.305?"portrait":q<.39?"front":q<.45?"back":q<.55?"front":q<.715?"look":"type";
+      if(main.dataset.pose!==active)main.dataset.pose=active;
+      assembly.visible=active==="portrait";
+      assembly.scale.setScalar(size*(1+.04*Math.sin(q*10)));
+      assembly.position.y=0;
+      assembly.rotation.y=dx*.35+.18*Math.sin(q*20);
+      for(const [key,form] of Object.entries(poses)){
+        form.visible=key===active;
+        if(!form.visible)continue;
+        const editorial=key==="look";
+        const rise=Math.min(1,Math.max(0,(q-.46)/.09));
+        form.position.set(editorial?-Math.min(2.65,camera.aspect*1.6):0,
+          editorial?-.5+(q-.58)*15:rise*6.98,0);
+        form.scale.setScalar(Math.min(1,camera.aspect*1.45));
+        form.rotation.y=dx*.45+.28*Math.sin((q-.34)*37);
+      }
+    }
+    if(surfaceData.poses&&tag!=="mire"){
+      const q=progress;
+      const phase=tag==="fox-couture"&&q>.64?"runway":tag==="last-train"&&q>.39&&q<.67?"menu":
+        tag==="shizuku"&&q>.41&&q<.62?"latte":
+        tag==="tourage"&&q>.27&&q<.69?"dough":
+        tag==="dipt"&&q>.39&&q<.64?"wafer":
+        tag==="splash"&&q>.34&&q<.92?(q>.69?"taco":"shell"):"hero";
+      if(main.dataset.phase!==phase)main.dataset.phase=phase;
+      assembly.visible=phase==="hero";
+      const desktop=camera.aspect>1.19;
+      let column=-1;
+      for(const [name,form] of Object.entries(sculpted.poses)){
+        form.visible=phase==="menu"||name===phase;
+        if(!form.visible)continue;
+        const [x,y]=phase==="runway"?[195,92]:phase==="menu"?[160+column++*99,96]:
+          phase==="dough"?[165,92]:phase==="latte"?[160,109]:
+          phase==="wafer"?[216,123]:phase==="taco"?[222,72]:[217,110];
+        const cx=surfaceData.x+surfaceData.w/2,cy=surfaceData.y+surfaceData.h/2;
+        form.position.set(desktop?(x-cx)*camera.aspect*6.17/320:phase==="menu"?(column-1)*camera.aspect*1.8:0,
+          desktop?(cy-y)*6.17/180:0,.05);
+        form.scale.setScalar(desktop?1:Math.min(1,camera.aspect*.85));
+        form.rotation.set(dy*.25,.14*Math.sin(q*20)+dx*.42,phase==="dough"?-.03:.05*cycle);
+      }
+    }
+    details.rotation.z=cycle*.46+t*.045;
+    if(tag==="moss-island"){
+      details.rotation.z=.027*Math.sin(t);
+      assembly.scale.setScalar(size*(1+fade(progress,.27,.57)*.82));
+      assembly.position.y=-fade(progress,.27,.57)*1.24;
+    }
+    if(tag==="stone-mill-matcha"){
+      details.rotation.z=0;
+      details.children.forEach((bud,i)=>{
+        bud.position.y=1+((i*.37-t*1.7-progress*9)%3+3)%3;
+        bud.rotation.z=t+i;
+      });
+    }
+    if(tag==="otis"){
+      assembly.scale.setScalar(size);
+      assembly.rotation.set(.022*dy,.035*cycle+.35*dx,0);
+      assembly.position.y=0;
+    }
+    if(tag==="fluxora"){
+      assembly.scale.setScalar(size*(1+.02*wave));
+      assembly.rotation.set(0,.05*cycle+.4*dx,0);
+    }
+    if(tag==="coldfront"){
+      const q=progress,blast=fade(q,.39,.465)*(1-fade(q,.545,.635));
+      assembly.scale.multiplyScalar(1-blast*.999);
+      details.scale.setScalar(1+blast*.78);
+      main.toggleAttribute("data-blast",blast>.6);
+    }
+    const q0=progress;
+    const stages={
+      "knitwear":q0>.72,
+      "stone-mill-matcha":q0<.19,
+      "burger-stack":q0>.175&&q0<.37||q0>.85,
+      "hi-fire":q0<.21||q0>.79,
+      "renaissance-film":q0<.39,
+      "concave":q0<.28||q0>.74
+    };
+    if(Object.hasOwn(stages,tag)){
+      if(tag==="knitwear")main.toggleAttribute("data-sweater",stages[tag]);
+      model.visible=!stages[tag];
+      assembly.visible=stages[tag];
+      if(model.visible)return;
+    }
+    const strength=architectural?.45:tag==="mire"?.24:1;
+    const pan=arc*cycle*strength*.12;
+    const radius=9*(1-dolly*strength*.72);
+    assembly.position.x+=shiftX*strength*5;
+    assembly.position.y-=shiftY*strength*4;
+    camera.position.set(radius*Math.sin(pan),lift*wave*strength,radius*Math.cos(pan));
+    camera.lookAt(0,0,0);
+    if(tag==="knitwear"){
+      assembly.scale.setScalar(size*.96);
+      assembly.position.set(0,0,0);
+    }
+    if(tag==="fox-couture"&&q0>.64){
+      sculpted.poses.runway.scale.setScalar(size*.89);
+      sculpted.poses.runway.position.y=.05;
+    }
+    if(tag==="odaline"){
+      assembly.children.slice(0,3).forEach((m,j)=>{
+        m.position.x=-2.6*p;
+        m.position.z=j===0?-1.4*p:j*p*.85;
+      });
+    }
+  }
+`;

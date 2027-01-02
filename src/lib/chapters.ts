@@ -24,12 +24,12 @@ export const chapters: Record<string,string[]> = {
     "Request an invitation to the next collection."
   ],
   "sprig": [
-    "Indigo",
-    "Blueberry and a twist of lemon.",
     "Passionfruit",
-    "Tropical fruit with a tart finish.",
+    "Whole passionfruit, seeds and all, with a bruised kaffir lime leaf. Golden, sour, wildly fragrant.",
+    "Butterfly pea",
+    "Butterfly pea flowers steeped deep blue. Stir in the lemon and watch the whole glass blush violet.",
     "Cucumber",
-    "Cool cucumber and fresh mint."
+    "Cucumber pressed cold, elderflower picked in June and a pinch of sea salt. Garden fresh, barely sweet."
   ],
   "odaline": [
     "The edit",
@@ -80,8 +80,8 @@ export const chapters: Record<string,string[]> = {
     "Add a last scattering of crunch."
   ],
   "hissy": [
-    "The lineup",
-    "Meet the full family of sparkling flavours.",
+    "Six cans. Six tempers.",
+    "Tap a can to meet it properly.",
     "Mix a six",
     "Pick a favourite or try them all.",
     "The fridge",
