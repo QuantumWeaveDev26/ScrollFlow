@@ -190,6 +190,12 @@ export function TemplateDetailActions({
           keep(draft.locked || []);
           choose(draft.choices || []);
           track(key);
+          if (draft.checked === 0 && !draft.step) {
+            notify(
+              "Starter design loaded. Replace the sample copy and check your contact details before publishing.",
+            );
+            return;
+          }
           if (draft.step) {
             notify(
               draft.step === "build"

@@ -40,7 +40,7 @@ const topics: [RegExp, string][] = [
   [/\b(agency|studio|designers?|portfolio)\b/i, "dipt"],
   [/\b(software|ai|saas|technology|platform|developer)\b/i, "synapse"],
 ];
-function ranked(items: CatalogItem[], brief: string) {
+export function ranked(items: CatalogItem[], brief: string) {
   const words = new Set(brief.toLowerCase().match(/[a-z]{4,}/g));
   const score = (t: CatalogItem) => {
     const terms = new Set(

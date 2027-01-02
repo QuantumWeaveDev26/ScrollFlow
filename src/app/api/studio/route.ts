@@ -135,6 +135,23 @@ export async function POST(req: Request) {
         "Select Enquire now and tell us what you’re interested in.";
     }
   }
+  const compact =
+    copyOnly &&
+    !media &&
+    !limited &&
+    !input.current &&
+    !input.existing &&
+    fixed.service1 &&
+    fixed.name;
+  if (compact) {
+    const category = input.prompt.match(
+      /\b(shop|store|bakery|restaurant|cafe|salon|studio|agency|clinic|business|company|firm) with\b/i,
+    )?.[1];
+    if (category) fixed.label = category[0].toUpperCase() + category.slice(1);
+    fixed.intro =
+      [fixed.service1, fixed.service2, "and " + fixed.service3].join(", ") +
+      ".";
+  }
   const requested = (limited ? scopes[input.scope] : copyKeys).filter(
     (k: string) => !(k in fixed),
   );
@@ -318,34 +335,46 @@ export async function POST(req: Request) {
               messages: [
                 {
                   role: "system",
-                  content: shortBrief
-                    ? "Concise website JSON in English. Use supplied facts only. One vivid headline, a short intro, one distinct 5-word description for each supplied service in order. No invented prices, claims, contacts or reviews. " +
-                      (copyOnly
-                        ? ""
-                        : "Story under 16 words. Choose a matching layout, art, palette and a sky with four shapes.")
-                    : media
-                      ? "Choose the most suitable product container and complementary photography background for this business. Return object and tone only."
-                      : copyOnly
-                        ? (input.existing
-                            ? "Follow the edit request using the provided existing text. Preserve all unrelated content. Translate all copy when asked. "
-                            : "") +
-                          (limited
-                            ? "Rewrite only " +
-                              requested.join(", ") +
-                              " as concise website copy in the requested language. Return one JSON object. Preserve supplied facts. No invented claims or offers."
-                            : "Write only website copy for the business in the brief. Use their language. Return JSON with name (brand), label (category), headline (up to 7 words), intro (one sentence), button (short contact action), secondary (short link to highlights), services (section heading), three distinct service titles with matching detail sentences, and closing (contact heading). Do not invent prices, contact details, metrics, reviews or guarantees. Use 1-3 words per title and 5-8 words per sentence.")
-                        : system,
+                  content: compact
+                    ? "Write compact JSON. A short, specific headline if requested. For detail1, detail2 and detail3 describe the corresponding offer in 4-7 words each. No invented facts, claims, prices or contacts."
+                    : shortBrief
+                      ? "Concise website JSON in English. Use supplied facts only. One vivid headline, a short intro, one distinct 5-word description for each supplied service in order. No invented prices, claims, contacts or reviews. " +
+                        (copyOnly
+                          ? ""
+                          : "Story under 16 words. Choose a matching layout, art, palette and a sky with four shapes.")
+                      : media
+                        ? "Choose the most suitable product container and complementary photography background for this business. Return object and tone only."
+                        : copyOnly
+                          ? (input.existing
+                              ? "Follow the edit request using the provided existing text. Preserve all unrelated content. Translate all copy when asked. "
+                              : "") +
+                            (limited
+                              ? "Rewrite only " +
+                                requested.join(", ") +
+                                " as concise website copy in the requested language. Return one JSON object. Preserve supplied facts. No invented claims or offers."
+                              : "Write only website copy for the business in the brief. Use their language. Return JSON with name (brand), label (category), headline (up to 7 words), intro (one sentence), button (short contact action), secondary (short link to highlights), services (section heading), three distinct service titles with matching detail sentences, and closing (contact heading). Do not invent prices, contact details, metrics, reviews or guarantees. Use 1-3 words per title and 5-8 words per sentence.")
+                          : system,
                 },
                 {
                   role: "user",
-                  content: fixed.service1
+                  content: compact
                     ? JSON.stringify({
-                        ...input,
-                        supplied: fixed,
-                        instruction:
-                          "Write detail1 about service1, detail2 about service2 and detail3 about service3. Each is a distinct short descriptive sentence, never a heading or button.",
+                        brief: input.prompt,
+                        brand: fixed.name,
+                        offers: [
+                          fixed.service1,
+                          fixed.service2,
+                          fixed.service3,
+                        ],
                       })
-                    : raw,
+                    : fixed.service1
+                      ? JSON.stringify({
+                          ...input,
+                          supplied: fixed,
+                          instruction:
+                            "Write detail1 about service1, detail2 about service2 and detail3 about service3. Each is a distinct short descriptive sentence, never a heading or button.",
+                        })
+                      : raw,
                 },
               ],
             }),

@@ -2,12 +2,21 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { TEMPLATES } from "@/data/catalog";
-import { prepareDraft } from "@/lib/autoDraft";
+import { defaults, templateSite } from "@/lib/templateSite";
+import { prepareDraft, ranked } from "@/lib/autoDraft";
 
 export function AutoDraft() {
   const router = useRouter();
   const [status, notify] = useState("");
   const [job, setJob] = useState<AbortController>();
+  const [sample, showSample] = useState<{
+    html: string;
+    title: string;
+    slug: string;
+    brief: string;
+    copy: Record<string, string>;
+    locked: string[];
+  }>();
   const [pending, resume] = useState(false);
   const [values, setValues] = useState<Record<string, string>>({});
   useEffect(() => {
@@ -18,6 +27,7 @@ export function AutoDraft() {
   }, []);
   function change(name: string, value: string) {
     const next = { ...values, [name]: value };
+    showSample(undefined);
     setValues(next);
     resume(false);
     try {
@@ -57,6 +67,33 @@ export function AutoDraft() {
     setJob(controller);
     resume(false);
     try {
+      const design = selected
+        ? TEMPLATES.find((t) => t.slug === selected)
+        : ranked(TEMPLATES, brief)[0];
+      if (design) {
+        const copy = defaults(design);
+        const locked = [
+          "brandTitle",
+          "headline",
+          "primaryCta",
+          "contactEmail",
+          "whatsapp",
+        ].filter((k) => exact[k]?.trim());
+        for (const key of locked) copy[key] = exact[key].trim();
+        if (!exact.headline?.trim() && exact.brandTitle?.trim())
+          copy.headline = exact.brandTitle.trim();
+        copy.subtitle = description.trim().slice(0, 210);
+        copy.enquiries = goal === "Book appointments" ? "booking" : "off";
+        router.prefetch("/templates/" + design.slug);
+        showSample({
+          slug: design.slug,
+          title: design.title,
+          html: templateSite(design, copy),
+          brief,
+          copy,
+          locked,
+        });
+      }
       const draft = await prepareDraft(
         TEMPLATES,
         brief,
@@ -78,6 +115,7 @@ export function AutoDraft() {
             ? err.message
             : "Please retry.",
       );
+      if (controller.signal.aborted) showSample(undefined);
       resume(!!sessionStorage.getItem("sf-pending"));
       setJob(undefined);
     }
@@ -242,12 +280,62 @@ export function AutoDraft() {
           {status ||
             "Your preview stays private. Sign in when you’re ready to save or publish."}
         </div>
+        {sample && (
+          <aside style={{ marginBlock: 18 }}>
+            <strong>
+              {sample.title} · {job ? "Design preview" : "Starter design"}
+            </strong>
+            <p style={{ marginBlock: 10 }}>
+              {job
+                ? "Scroll to try this design while AI writes your site. Your final layout may change after mobile checks."
+                : "You can retry or edit this design yourself."}{" "}
+              Some text is still sample copy.
+            </p>
+            <iframe
+              sandbox="allow-scripts"
+              title="Starter design preview"
+              srcDoc={sample.html}
+              style={{
+                display: "block",
+                width: "100%",
+                height: "min(56vh,490px)",
+                border: "1px solid #ffffff26",
+                borderRadius: 16,
+              }}
+            />
+            {!job && (
+              <button
+                type="button"
+                className="btn-secondary"
+                onClick={() => {
+                  const key = crypto.randomUUID();
+                  const { slug, brief, locked, copy, title } = sample;
+                  sessionStorage.setItem(
+                    "sf-draft:" + key,
+                    JSON.stringify({
+                      slug,
+                      brief,
+                      locked,
+                      copy,
+                      choices: [{ slug, copy, title }],
+                      checked: 0,
+                    }),
+                  );
+                  router.push("/templates/" + slug + "?draft=" + key + "#edit");
+                }}
+              >
+                Edit starter design
+              </button>
+            )}
+          </aside>
+        )}
         {!job && Object.keys(values).length > 0 && (
           <button
             type="button"
             className="btn-secondary btn-sm"
             onClick={() => {
               setValues({});
+              showSample(undefined);
               resume(false);
               sessionStorage.removeItem("sf-pending");
               notify("");
