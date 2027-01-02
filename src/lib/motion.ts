@@ -46,7 +46,7 @@ export const controller = String.raw`(() => {
   const scene = new T.Scene(),
     camera = new T.PerspectiveCamera(38, 1, 0.05, 80);
   camera.position.z = 9;
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 1.65));
+
   const reference=JSON.parse(document.body.dataset.reference||"null");
   const sky=new T.Color(0xfffaff).lerp(new T.Color(reference?.sky||"#ffffff"),.32);
   const floor=new T.Color(0xd8b59b).lerp(new T.Color(reference?.ground||"#ffffff"),.36);
@@ -369,7 +369,7 @@ export const controller = String.raw`(() => {
   const maps=JSON.parse(document.body.dataset.maps||"[]").map(bytes=>{
     const texture=new T.Texture();
     texture.colorSpace=T.SRGBColorSpace;
-    texture.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());
+    texture.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
     artwork.push((async()=>{
       const blob=new Blob([Uint8Array.from(atob(bytes),c=>c.charCodeAt(0))],{type:"image/webp"});
       texture.image=await createImageBitmap(blob,{imageOrientation:"flipY"});
@@ -3338,6 +3338,9 @@ export const controller = String.raw`(() => {
     let w = host.clientWidth,
       h = host.clientHeight;
     if (!w || !h) return;
+    // Sharper lettering on dense phone displays with a bounded drawing buffer.
+    const density = Math.min(devicePixelRatio, 2.5, Math.sqrt(4200000 / (w*h)));
+    if (Math.abs(renderer.getPixelRatio()-density) > .01) renderer.setPixelRatio(density);
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     camera.updateProjectionMatrix();

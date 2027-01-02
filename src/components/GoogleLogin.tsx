@@ -1,3 +1,4 @@
+import { afterLogin } from "@/lib/returnToDraft";
 import { useRouter } from "next/navigation";
 import { useAuth } from "./AuthProvider";
 import { useEffect, useRef, useState } from "react";
@@ -54,7 +55,7 @@ export function GoogleLogin() {
               return;
             }
             await refresh();
-            router.push("/account");
+            router.replace(afterLogin());
           } catch {
             setMessage("Google sign-in failed. Please retry.");
           }

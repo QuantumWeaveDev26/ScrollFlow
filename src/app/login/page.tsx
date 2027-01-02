@@ -1,4 +1,5 @@
 "use client";
+import { afterLogin } from "@/lib/returnToDraft";
 
 import {GoogleLogin} from "@/components/GoogleLogin";
 import React, { useState } from "react";
@@ -42,7 +43,7 @@ export default function LoginPage() {
         setError(data.error || "Authentication failed.");
       } else {
         await refresh();
-        router.push("/account");
+        router.replace(afterLogin());
       }
     } catch {
       setError("Could not reach server. Please try again.");

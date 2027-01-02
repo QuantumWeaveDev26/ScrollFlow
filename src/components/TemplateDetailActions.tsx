@@ -13,9 +13,9 @@ import {
 
 const labels: Copy = {
   brandTitle: "Brand name",
-  headline: "Hero headline",
-  eyebrow: "Eyebrow",
-  subtitle: "Hero subtitle",
+  headline: "Main headline",
+  eyebrow: "Short label above the headline",
+  subtitle: "Introduction",
   primaryCta: "Primary button",
   secondaryCta: "Secondary button",
   contactEmail: "Contact email",
@@ -41,7 +41,7 @@ export function TemplateDetailActions({
   source?: Original;
   verbatimPrompt?: string | null;
 }) {
-  const { favorites, toggleFavorite } = useAuth();
+  const { favorites, toggleFavorite, user, loading } = useAuth();
   const [copy, setCopy] = useState(() => originalCopy(item, source));
   const [locked, keep] = useState<string[]>([]);
   const [before, remember] = useState<Copy>();
@@ -51,6 +51,9 @@ export function TemplateDetailActions({
   const [mobile, size] = useState(false);
   const [latest, release] = useState<string>();
   const [expanded, expand] = useState(false);
+  type Choice = { slug: string; title: string; copy: Copy };
+  const [choices, choose] = useState<Choice[]>([]);
+  const [draftKey, track] = useState("");
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const id = new URLSearchParams(location.search).get("edit");
@@ -65,7 +68,17 @@ export function TemplateDetailActions({
           if (draft?.slug !== item.slug) throw Error();
           setCopy({ ...originalCopy(item, source), ...draft.copy });
           write(draft.brief);
-          keep(draft.locked);
+          keep(draft.locked || []);
+          choose(draft.choices || []);
+          track(key);
+          if (draft.step) {
+            notify(
+              draft.step === "build"
+                ? "Your edits are here. Review your details, then continue to publishing."
+                : "Your edits are here. Choose Save draft to keep them in your account.",
+            );
+            return;
+          }
           notify(
             source
               ? "Original motion loaded. Review the text and scroll through the scene before publishing."
@@ -101,6 +114,58 @@ export function TemplateDetailActions({
       stopped = true;
     };
   }, [item, source]);
+  useEffect(() => {
+    if (!draftKey) return;
+    try {
+      const key = "sf-draft:" + draftKey;
+      const saved = JSON.parse(sessionStorage.getItem(key) || "null");
+      if (saved?.slug === item.slug)
+        sessionStorage.setItem(
+          key,
+          JSON.stringify({ ...saved, copy, brief, locked }),
+        );
+    } catch {
+      notify(
+        "This tab couldn’t save your edits. Download a copy before leaving.",
+      );
+    }
+  }, [draftKey, copy, brief, locked, item.slug]);
+  function openDraft(step?: "save" | "build", design?: Choice) {
+    try {
+      const id = crypto.randomUUID();
+      const next = design ? { ...design.copy } : copy;
+      if (design)
+        for (const key of Object.keys(next)) {
+          if (
+            !["bgColor", "accentColor", "accentSecondary"].includes(key) &&
+            typeof copy[key] === "string"
+          )
+            next[key] = copy[key];
+        }
+      const slug = design?.slug || item.slug;
+      sessionStorage.setItem(
+        "sf-draft:" + id,
+        JSON.stringify({
+          slug,
+          copy: next,
+          choices,
+          brief,
+          locked,
+          step,
+          checked: choices.length,
+        }),
+      );
+      location.assign(
+        step
+          ? "/login?resume=" + id
+          : "/templates/" + slug + "?draft=" + id + "#edit",
+      );
+    } catch {
+      notify(
+        "Allow storage in this tab to keep your draft while switching pages.",
+      );
+    }
+  }
   const html = source
     ? renderOriginal(item, source, copy)
     : templateSite(item, copy);
@@ -126,6 +191,17 @@ export function TemplateDetailActions({
     setTimeout(() => URL.revokeObjectURL(a.href), 3000);
   }
   async function perform(action: "ai" | "save" | "build") {
+    if (action !== "ai" && !user) return openDraft(action);
+    if (
+      action === "build" &&
+      !source &&
+      (!/^[^\s@?]+@[^\s@?]+\.[^\s@?]+$/.test(copy.contactEmail) ||
+        copy.contactEmail === "hello@yourbrand.com")
+    ) {
+      notify("Enter a contact email where customers can reach you.");
+      document.getElementById("site-contactEmail")?.focus();
+      return;
+    }
     lock(true);
     notify(
       action === "ai" ? "Writing copy for " + item.title + "…" : "Saving…",
@@ -156,6 +232,7 @@ export function TemplateDetailActions({
         body: JSON.stringify(body),
       });
       const data = await r.json();
+      if (r.status === 401 && action !== "ai") return openDraft(action);
       if (!r.ok) throw Error(data.error || "Please try again.");
       if (action === "ai") {
         const next = mergeCopy(copy, data.plan, locked);
@@ -182,6 +259,7 @@ export function TemplateDetailActions({
   }
   function field(key: string, caption?: string | number) {
     const attrs = {
+      id: "site-" + key,
       value: copy[key],
       maxLength: 1800,
       className: "field-input",
@@ -261,7 +339,7 @@ export function TemplateDetailActions({
           className="btn-secondary btn-sm"
           onClick={() => perform("save")}
         >
-          Save draft
+          {user || loading ? "Save draft" : "Sign in to save"}
         </button>
         <button
           className="btn-primary btn-sm"
@@ -278,6 +356,26 @@ export function TemplateDetailActions({
           Go to publishing ↓
         </a>
       </div>
+      {choices.length > 1 && (
+        <div className="template-tools" style={{ marginBottom: 20 }}>
+          <strong>Try another design with your words</strong>
+          {choices.map((c) => (
+            <button
+              key={c.slug}
+              type="button"
+              className={
+                c.slug === item.slug
+                  ? "btn-primary btn-sm"
+                  : "btn-secondary btn-sm"
+              }
+              disabled={busy || c.slug === item.slug}
+              onClick={() => openDraft(undefined, c)}
+            >
+              {c.title}
+            </button>
+          ))}
+        </div>
+      )}
       <div className="template-workspace">
         <fieldset
           disabled={busy}
@@ -352,9 +450,12 @@ export function TemplateDetailActions({
             private version. You’ll confirm before it goes live.
           </p>
           <button className="btn-primary" onClick={() => perform("build")}>
-            Next → Review & publish
+            {user || loading
+              ? "Next → Review & publish"
+              : "Sign in to continue publishing"}
           </button>
-          <Releases latest={latest} busy={busy} />
+          {note && <small role="status">{note}</small>}
+          {user && <Releases latest={latest} busy={busy} />}
         </fieldset>
         <div className="template-stage">
           <div className="template-tools">

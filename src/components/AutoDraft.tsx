@@ -134,6 +134,19 @@ export function AutoDraft() {
               ))}
             </div>
           </div>
+          <label>
+            Customer contact email (optional)
+            <input
+              {...bind("contactEmail")}
+              className="field-input"
+              type="email"
+              placeholder="hello@example.com"
+              maxLength={150}
+            />
+            <small>
+              Use a business address you’re happy to show on your website.
+            </small>
+          </label>
           <details>
             <summary style={{ cursor: "pointer" }}>
               Choose a design or add your own wording (optional)
@@ -165,13 +178,12 @@ export function AutoDraft() {
               {Object.entries({
                 headline: "Headline",
                 primaryCta: "Button text",
-                contactEmail: "Contact email",
               }).map(([key, label]) => (
                 <label key={key}>
                   {label}
                   <input
                     className="field-input"
-                    type={key === "contactEmail" ? "email" : "text"}
+                    type="text"
                     {...bind(key)}
                     maxLength={150}
                   />

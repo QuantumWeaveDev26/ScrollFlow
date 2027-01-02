@@ -151,7 +151,12 @@ export async function prepareDraft(
   return {
     ...best,
     brief,
-    checked: candidates.length,
+    checked: results.length,
+    choices: results.map(({ slug, copy }) => ({
+      slug,
+      copy,
+      title: candidates.find((t) => t.slug === slug)!.title,
+    })),
     locked: Object.keys(exact).filter((k) => exact[k]?.trim()),
   };
 }
