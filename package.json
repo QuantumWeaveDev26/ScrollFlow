@@ -7,6 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
+    "correct:templates": "python -B scripts/auto_correct.py",
     "test:templates": "node scripts/check-template-copy.cjs",
     "calibrate:templates": "npm run build && node scripts/calibrate-scenes.cjs && npm run build",
     "test:studio": "node studio-runtime/e2e.mjs",

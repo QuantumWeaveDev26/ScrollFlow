@@ -1,7 +1,9 @@
 const fs = require("node:fs"),
   sharp = require("sharp"),
   { chromium } = require("playwright-core");
-const rows = [{ slug: "sprig" }, ...require("../data/scenes.json")],
+const rows = process.argv[2] && process.argv[2] !== "base"
+    ? Object.keys(require("../src/lib/sceneLighting.json")).map(slug => ({slug}))
+    : [{ slug: "sprig" }, ...require("../data/scenes.json")],
   vendor = fs.readFileSync("public/vendor/three-160.min.js", "utf8");
 const dir = "data/lighting",
   mode = process.argv[2] || "base";
@@ -57,7 +59,7 @@ async function run(p, { slug, video, poster }) {
     return;
   }
   const webp =
-      sprig || video ? null : Buffer.from(poster.split(",")[1], "base64"),
+      mode !== "base" || sprig || video ? null : Buffer.from(poster.split(",")[1], "base64"),
     count = webp ? (await sharp(webp).metadata()).pages : 0;
   for (let j = 0; j <= 12; j++) {
     const file = dir + "/" + slug + "-" + j,
@@ -100,7 +102,7 @@ async function run(p, { slug, video, poster }) {
           viewport: { width: 960, height: 540 },
           deviceScaleFactor: mode === "preview" ? 1 : 1 / 3,
         });
-        p.setDefaultTimeout(30000);
+        p.setDefaultTimeout(60000);
         while (queue.length) {
           const r = queue.shift();
           try {

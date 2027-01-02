@@ -2,7 +2,7 @@ import json, numpy as np
 from pathlib import Path
 from PIL import Image
 folder=Path("data/lighting")
-rows=["sprig"]+[r["slug"] for r in json.load(open("data/scenes.json"))]
+rows=list(json.loads(Path("src/lib/sceneLighting.json").read_text()))
 def load(slug,j,kind):
  return np.asarray(Image.open(folder/f"{slug}-{j}-{kind}.png").convert("RGB").resize((80,45),Image.Resampling.LANCZOS),dtype=np.float32)
 def loss(x,y):
