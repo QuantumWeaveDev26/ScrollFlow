@@ -34,3 +34,30 @@ The summary is a training measurement. It cannot establish identity, accurate
 motion between samples, control behavior, text legibility or correct geometry.
 Review the actual playback before release. Mobile composition is excluded from
 the correction and keeps its own responsive framing.
+
+## Matching reflected light across the scene
+
+Use Chrome, Python with Pillow and NumPy, and the local reference pack above.
+Sprig also needs data/frame4.jpg through data/frame52.jpg at four-frame intervals.
+Use the same browser, machine and display settings throughout a comparison.
+These scripts write local data and generated source. Keep the baseline captures
+and commit or back up existing light keys before starting a new fit.
+
+1. Build the baseline release. Run `node scripts/capture-lighting.cjs base` to
+   capture 13 positions per scene. This overwrites previous baseline captures.
+2. Run `python scripts/fit_lighting.py` to fit four broad radial lights per pose.
+   It estimates robust RGB residuals at bounded opacities. No reference image
+   or recording is added to the exported HTML.
+3. Build the candidate, run `node scripts/capture-lighting.cjs trial` and
+   `python scripts/review_lighting.py trial`. This removes weak or regressing
+   lighting keys. Review camera and material changes separately.
+4. Rebuild, run `node scripts/capture-lighting.cjs final` and
+   `python scripts/review_lighting.py final`. Open data/lighting/final.html
+   to inspect reference, previous release and candidate together.
+   The 80 by 45 mean absolute RGB error includes a horizontal edge penalty.
+   The captures are training poses. They cannot verify motion between samples,
+   brand accuracy, controls, or a pixel-perfect match.
+5. Run `node scripts/capture-lighting.cjs preview` to regenerate thumbnails.
+   Each capture command accepts optional slug arguments after the mode.
+   Set SCROLLFLOW_TEST_URL to the deployed origin and run
+   `node scripts/check-scenes.cjs` to test actual iframe rendering and scrolling.

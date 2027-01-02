@@ -1,3 +1,4 @@
+import { lightRig } from "./lightRig";
 import { subjectGeometry } from "./subjectGeometry";
 // Self-contained scene controller for exported HTML. Only reads textContent for texture labels.
 export const threeHash =
@@ -320,7 +321,7 @@ export const controller = String.raw`(() => {
   }
   function dial() {
     cyl(0, 0, 0, 1.26, 0.46, silver).rotation.x = P / 2;
-    ring(0, 0, 0.27, 1.17, 0.09, gold);
+    ring(0, 0, 0.27, 1.17, 0.09, tag==="ora"?"#7792b3":gold);
     cyl(0, 0, 0.24, 1.1, 0.05, "#12324b").rotation.x = P / 2;
     repeat(
       60,
@@ -1902,14 +1903,14 @@ export const controller = String.raw`(() => {
     }
     case "somata":
       for (let j of [-1, 1]) {
-        ball(0.77 * j, 0, 0, 0.77, 1.48, 0.76, "#ce6577");
-        line([0, 1.94, 0.33], [j * 0.64, 0.22, 0.72], 0.14, pink);
+        ball(0.77 * j, 0, 0, 0.77, 1.48, 0.76, "#72a48c");
+        line([0, 1.94, 0.33], [j * 0.64, 0.22, 0.72], 0.14, "#9ad4a7");
         repeat(12, (i) =>
           line(
             [j * 0.7, 0.32, 0.78],
             [j * (0.51 + rnd() * 0.73), rnd() * 2 - 1, 0.65],
             0.04,
-            pink,
+            "#92cfaa",
           ),
         );
       }
@@ -2291,6 +2292,22 @@ export const controller = String.raw`(() => {
             camera.position.set(0,0,9);camera.lookAt(0,0,0);
           });
         }else{
+          const variants=[];
+          for(const n of [-2,-1,1,2]){
+            const watch=group(n*4.55,0,0,root);
+            for(const mesh of model.children){
+              if(mesh.position.z<-.12 || mesh.isGroup)continue;
+              const part=mesh.clone();
+              if(n%2 && part.material && part.material.color){
+                part.material=part.material.clone();
+                part.material.color.multiply(new T.Color(.94,.68,.42));
+              }
+              watch.add(part);
+            }
+            watch.visible=false;
+            variants.push(watch);
+          }
+
           const movement=cyl(0,0,-.25,1.04,.035,"#29190e");
           movement.rotation.x=P/2;
           repeat(32,(i,a)=>{
@@ -2298,10 +2315,24 @@ export const controller = String.raw`(() => {
             cyl(Math.cos(a)*r,Math.sin(a)*r,-.29,.036,.049,i%3?brass:steel).rotation.x=P/2;
           });
           anim.push(p=>{
-            const reveal=fade(progress,.26,.44)-fade(progress,.64,.84);
+            const q=progress;
+            const returnShot=fade(q,.518,.58)*(1-fade(q,.59,.64));
+            main.style.setProperty("--collection-exit",(-21*fade(q,.62,.68))+"%");
+            const split=(q>.378&&q<.462)||(q>.632&&q<.706);
+            main.toggleAttribute("data-collection",split&&innerWidth>=761);
+            const reveal=fade(q,.434,.5)-fade(q,.59,.662);
             root.rotation.y=-.44+reveal*(P+.44);
-            root.rotation.x=-.36-.39*reveal;
-            root.scale.setScalar(1.7+.47*reveal);
+            root.rotation.x=-.36-.39*reveal-.19*returnShot;
+            root.scale.setScalar(1.7+.47*reveal+.1*returnShot);
+            if(innerWidth>=761){
+              const catalog=(q>.212&&q<.375)||(q>.709&&q<.798);
+              main.toggleAttribute("data-catalog",catalog);
+              variants.forEach(w=>w.visible=catalog);
+              if(catalog){
+                root.scale.setScalar(.68);
+                root.rotation.set(.06+dy,.12+dx,0);
+              }
+            }else {variants.forEach(w=>w.visible=false);main.removeAttribute("data-catalog");}
             root.position.x=-1.68*reveal;
             camera.position.set(0,0,9);camera.lookAt(0,0,0);
           });
@@ -2536,8 +2567,8 @@ export const controller = String.raw`(() => {
         }
       });
       anim.push((p, t) => {
-        let h = 1 - fade(p, 0.23, 0.33),
-          b = fade(p, 0.67, 0.79);
+        let h = 1 - fade(progress, .305, .41) + fade(progress,.91,.97),
+          b = fade(progress,.62,.73)*(1-fade(progress,.88,.94));
         heart.scale.setScalar(
           0.001 + h * (1 + 0.062 * Math.pow(Math.abs(Math.sin(6 * t)), 8)),
         );
@@ -3388,6 +3419,7 @@ export const controller = String.raw`(() => {
   // One bounded camera offset and two light colours per calibrated pose.
   // Uncalibrated pages and narrow viewports keep their original composition.
   let lastPose=-1;
+  ${lightRig}
   function applyCorrection(q){
     const keys=reference?.correction;
     const desktop=innerWidth>=761&&innerWidth/innerHeight>=1.2;
@@ -3448,6 +3480,8 @@ export const controller = String.raw`(() => {
     dy=reduce.matches?0:dy+(aimY-dy)*follow;
     const [p,shiftX,shiftY,dolly,exposure,balance]=sample(progress);
     grade(progress);
+    lightScene(reference?.bounce,progress);
+    if(tag==="monsoon")main.style.setProperty("--fog",(fade(progress,.04,.35)*(1-fade(progress,.76,1))).toFixed(3));
     if(tag==="rotunda"||tag==="the-long-light")main.toggleAttribute("data-entry",progress<(tag==="rotunda"?.156:.065));
     if(tag==="dyenn")main.toggleAttribute("data-open",progress>.43&&progress<.59);
     keyLight.intensity=2.3+exposure*2;
@@ -3503,6 +3537,16 @@ export const controller = String.raw`(() => {
     }
     for (const fn of anim) fn(p, t);
     if(sculpted)positionSubject(p,t,shiftX,shiftY,dolly);
+    if(tag==="somata"){
+      const lung=fade(progress,.32,.43)*(1-fade(progress,.61,.71));
+      root.rotation.y=.17+dx+.21*Math.sin(progress*tau);
+      root.scale.multiplyScalar(1.16-lung*.14);
+      root.position.x-=lung*.85;
+      // The organs leave the frame between the three chapters.
+      const liftOut=(start,peak,end)=>fade(progress,start,peak)*(1-fade(progress,peak,end));
+      root.position.y+=4.9*(liftOut(.27,.334,.414)+liftOut(.595,.667,.75));
+      root.position.y+=2.4*(1-fade(progress,0,.13))+2.85*fade(progress,.925,1);
+    }
     if(needsFit&&navigation){
       fitCopy();
       links.forEach(link=>{

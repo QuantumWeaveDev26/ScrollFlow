@@ -1,4 +1,5 @@
 import detailMaps from "./detailMaps.json";
+import lighting from "./sceneLighting.json";
 import corrections from "./sceneCorrections.json";
 import fruit from "./fruitInk.json";
 import subjects from "./subjectMaterials.json";
@@ -88,7 +89,7 @@ export function direction(slug: string, c: Copy) {
   const layers = `${indexCards}${chapters}${notes}${bundle}${controls}${bikes}${sprig?"":'<div class="scene-light" aria-hidden="true"></div>'}${navigation}${lineup}${tastes}<div class="word" aria-hidden="true">${c.headline}</div>${botanical}<div class="marks" aria-hidden="true"><span>01</span><i></i><span>04</span></div>`;
   const track=tracks[slug as keyof typeof tracks];
   const correction=corrections[slug as keyof typeof corrections];
-  const reference=track&&correction?{...track,correction}:track;
+  const reference=track&&correction?{...track,correction,bounce:lighting[slug as keyof typeof lighting]}:track;
   const gallery=slug==="rotunda" ? `data-screens='${JSON.stringify(screens)}'` : "";
   const material=subjects[slug as keyof typeof subjects];
   const maps=detailMaps[slug as keyof typeof detailMaps];
@@ -122,6 +123,24 @@ main[data-box] .bundle{display:grid;position:absolute;left:4%;width:34%;top:25%;
 .lighting label{display:grid;gap:4px}
 .lighting input{accent-color:#ffd395;width:clamp(130px,17vw,280px)}
 @media(max-width:760px){.lighting{position:relative;right:auto;bottom:auto;grid-template-columns:1fr 1fr;padding:10px;order:2}.lighting input{width:100%;min-width:0}}
+body.directed[data-template=ora] .journey main[data-catalog] article{position:absolute;top:10%;bottom:auto;left:5%;width:82%;height:auto;transform:none;margin:0;padding:0}
+body.directed[data-template=ora] .journey main[data-catalog] article :is(p,small,.actions,.cta,a){display:none}
+[data-template=ora] .journey main[data-catalog] figure{left:50%;top:56%;width:100%;height:100%}
+.scene-light::after{content:"";position:absolute;inset:0;background:var(--bounce,none)}
+@media(min-width:761px) and (min-aspect-ratio:6/5){
+body.directed[data-template=ora] .journey main[data-collection][data-step] article{position:absolute;inset:7% 0 0 auto;margin:0;max-width:none;box-sizing:border-box;background:#f6f3ee;color:#1a1d22;text-shadow:none;width:63%;height:93%;max-height:none;padding:12vh 6vw;transform:translateY(var(--collection-exit,0%));border-radius:16% 0 0 16%}
+body[data-template=ora] .journey main[data-collection][data-step] figure{left:22%;top:51%;filter:contrast(1.18) saturate(.8)}
+body[data-template=ora] .journey main[data-collection][data-step] article h2{font:400 3.4vw/1.1 Georgia;text-transform:uppercase}
+[data-template=somata] .journey main article{left:3%;top:72%;background:#ffffffdb;color:#161b21;border-radius:1.6vw;padding:1.2vw;width:30%}
+[data-template=somata] .journey main article :is(h1,h2){font-size:3vw}
+body[data-template=knitwear] .journey main[data-macro] figure{left:50%;top:48%}
+}
+body:is([data-template=otis],[data-template=fox-couture],[data-template=the-long-light]) .scene-light::after{z-index:1;opacity:.8}
+body:is([data-template=glacier],[data-template=monsoon]) .scene-light::after{display:none}
+body:is([data-template=glacier],[data-template=monsoon]) .journey main::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:2;background:var(--bounce,none)}
+@media(min-width:761px) and (min-aspect-ratio:6/5){
+body[data-template=monsoon] .journey main figure::after{position:absolute;inset:0;content:"";pointer-events:none;background:linear-gradient(#6e747d55,transparent 58%),radial-gradient(ellipse 48% 14% at 43% 46%,#dadbd777,transparent);opacity:var(--fog,0)}
+}
 .scene-light{position:absolute;inset:0;pointer-events:none;background:var(--scene-tint,transparent)}
 body.directed:has(.scene-nav) .marks{display:none}
 body.directed:has(.scene-nav) :is(header b,.journey article,#highlights,#contact){overflow-wrap:anywhere}

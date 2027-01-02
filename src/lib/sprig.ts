@@ -1,3 +1,5 @@
+import { lightRig } from "./lightRig";
+import lighting from "./sceneLighting.json";
 import { ink } from "./sprigInk";
 import { scripts, controller } from "./motion";
 
@@ -74,7 +76,7 @@ footer{bottom:4%;align-items:end;color:white}main[data-step="1"] .rail,main[data
 .taste{white-space:nowrap;width:25%;position:relative;font-size:.76vw}.taste canvas{display:block;width:3.4vw;margin:0 auto 1.15vw;transition:transform .4s}.taste[aria-pressed=true] canvas,.taste:hover canvas{transform:translateY(-1.15vw)}.price{text-align:right;gap:1.4vw}.price b{font-size:2.3vw}.cta{border-radius:5em;padding:.55em .6em .55em 1.7em;background:white;color:#251b1d}.cta span{display:inline-block;background:var(--pop);margin-left:.7em;font-size:1.45em;padding:.38em}
 dialog{margin-left:auto;height:100%;max-height:none;width:min(490px,100%);border:none;background:#f5f9f6;color:#182921;padding:22px;font:14px Arial;animation:slide .32s ease-out}dialog::backdrop{background:#14392935;backdrop-filter:blur(5px)}@keyframes slide{from{transform:translateX(100%)}}dialog h2{font-size:42px}dialog h3{font:bold 25px Georgia}dialog button{padding:9px}dialog canvas{width:34px;max-width:100%}.line{gap:4px;margin-bottom:16px}.shelf,.tray{display:grid;grid-template-columns:repeat(12,1fr);padding:25px 14px 10px;background:linear-gradient(#222,#555 12%,white 13%,#383942 18%,#121318 80%,#777 85%,#111 90%);border-radius:20px;margin:16px 0}.tray{background:#e6d3b0;grid-template-columns:repeat(6,1fr);padding:7px;gap:6px}.tray button{padding:0;height:60px;background:#ccb58f;box-shadow:inset 0 4px 10px #4323;border-radius:6px}.choices button{width:25%;font:10px monospace;text-transform:uppercase}.dark{background:#192e23;color:white;padding:14px;border-radius:30px;display:block;text-align:center}button:disabled{opacity:.35}dialog section{border:1px solid #0002;border-radius:14px;padding:14px;margin:18px 0}
 .grab{position:absolute;cursor:grab;touch-action:none;z-index:2}.grab:active{cursor:grabbing}.hint{position:absolute;bottom:0;left:0}@media(max-aspect-ratio:13/10){.hint{display:none}body{font-size:2.7vw}.logo{font-size:5vw}.pill{font-size:2.3vw}.words{top:12%;width:66%}.title{font-size:9vw}em{font-size:4.8vw}small{font-size:1.6vw}.facts{width:57%;top:24%;font-size:1.8vw}.row{height:5vw}.row small,.meter{font-size:1.35vw}.meter{top:22%;width:30%}.cal{top:12%}.ghost{top:43%}.rail{bottom:12%;width:70%}.taste{font-size:2vw}.taste canvas{width:8vw}.rail:before{bottom:2vw}footer{align-items:center;bottom:2%}footer p{font-size:2.7vw;width:44vw}.price b,.cta{font-size:2.65vw}.meter p{display:none}}
-</style><body><div class="journey"><main data-step="0">
+main::after{content:"";inset:0;position:absolute;pointer-events:none;background:var(--bounce,none)}</style><body><div class="journey"><main data-step="0">
 <header><div class="logo">${c.brandTitle}<span>.</span></div><nav><button id="flavours">${c.secondaryCta}</button><a href="mailto:${c.contactEmail}">${c.services}</a><button class="pill" id="sound">·····　 Sound off</button><button class="pill" id="bag">Bag <span>0</span></button></nav></header>
 ${items
   .map(
@@ -695,6 +697,8 @@ const scene = String.raw`
     if (rise < -0.07 && !reduce.matches)
       splashAt = performance.now() / 1000 + 0.12;
   };
+  ${lightRig}
+  const bounceKeys=${JSON.stringify(lighting.sprig)};
   function draw(t) {
     if (!holding) {
       const decay = reduce.matches
@@ -715,6 +719,7 @@ const scene = String.raw`
       i = Math.min(3, Math.floor(p * 3 + 0.825)),
       d = p * 3 - i;
     figure.dataset.progress = p;
+    lightScene(bounceKeys,p);
     if (i !== current) {
       current = i;
       main.dataset.step = i;
@@ -930,7 +935,7 @@ const scene = String.raw`
     grab.style.width = ((180 * sc) / W) * 100 + "%";
     grab.style.height = ((450 * sc) / H) * 100 + "%";
     grab.style.transform = "translate(-50%,-50%) rotate(" + angle + "rad)";
-    paint(g, cx, y, sc * 240, sc * 505, angle, 1);
+    paint(g, cx, y, sc * 231, sc * 489, angle, 1);
     // Displace the submerged label relative to the portion seen through air.
     if (water > 0 && water < H && y + 250 * sc > water) {
       const r = below.getContext("2d"),

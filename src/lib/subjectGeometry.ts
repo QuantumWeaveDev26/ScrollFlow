@@ -18,6 +18,23 @@ export const subjectGeometry = String.raw`
       emissive:0xffffff,emissiveIntensity:.41,color:0xababab,
       side:T.DoubleSide,alphaTest:.3,bumpMap:tex,bumpScale:pastry?.042:.012
     });
+    if(tag==="knitwear"){
+      // Reuse the knit relief for the cream, cobalt and ochre yarn bands.
+      const pattern={value:0};
+      anim.push(()=>pattern.value=fade(progress,.39,.46)*(1-fade(progress,.68,.74)));
+      skin.onBeforeCompile=shader=>{
+        shader.uniforms.patternMix=pattern;
+        shader.fragmentShader="uniform float patternMix;\n"+shader.fragmentShader.replace(
+          "#include <map_fragment>",
+          "#include <map_fragment>\n"+
+          "float row=vMapUv.y+.026*sin(9.*vMapUv.x);"+
+          "float stitch=clamp(diffuseColor.b*2.7,.018,1.);"+
+          "vec3 yarn=mix(vec3(.94,.77,.59),vec3(.98,.46,.045),smoothstep(.61,.63,row));"+
+          "float band=smoothstep(.36,.38,row)*(1.-smoothstep(.61,.63,row));"+
+          "diffuseColor.rgb=mix(diffuseColor.rgb,stitch*yarn,patternMix*(1.-band));"
+        ).replace("#include <emissivemap_fragment>","#include <emissivemap_fragment>\ntotalEmissiveRadiance=mix(totalEmissiveRadiance,diffuseColor.rgb*.39,patternMix);");
+      };
+    }
     if(tag==="otis"){
       maps[0].repeat.y=-1;maps[0].offset.y=1;
       anim.push(()=>{
@@ -357,7 +374,7 @@ export const subjectGeometry = String.raw`
     }
     const q0=progress;
     const stages={
-      "knitwear":q0>.72,
+      "knitwear":q0>.42,
       "stone-mill-matcha":q0<.19,
       "burger-stack":q0>.175&&q0<.37||q0>.85,
       "hi-fire":q0<.21||q0>.79,
@@ -365,7 +382,12 @@ export const subjectGeometry = String.raw`
       "concave":q0<.28||q0>.74
     };
     if(Object.hasOwn(stages,tag)){
-      if(tag==="knitwear")main.toggleAttribute("data-sweater",stages[tag]);
+      if(tag==="knitwear"){
+        const close=fade(q0,.42,.49)*(1-fade(q0,.57,.73));
+        main.toggleAttribute("data-sweater",stages[tag]);
+        main.toggleAttribute("data-macro",close>.4);
+
+      }
       model.visible=!stages[tag];
       assembly.visible=stages[tag];
       if(model.visible)return;
@@ -393,7 +415,7 @@ export const subjectGeometry = String.raw`
       camera.position.set(0,0,9);camera.lookAt(0,0,0);
     }
     if(tag==="knitwear"){
-      assembly.scale.setScalar(size*.96);
+      assembly.scale.setScalar(size*(.96+1.18*fade(q0,.42,.49)*(1-fade(q0,.5,.59))));
       assembly.position.set(0,0,0);
     }
     if(tag==="fox-couture"&&q0>.64){
