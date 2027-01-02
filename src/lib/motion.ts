@@ -1,3 +1,4 @@
+import materialBalance from "./materialBalance.json";
 import { subjectMotion } from "./subjectMotion";
 import { lightRig } from "./lightRig";
 import { subjectGeometry } from "./subjectGeometry";
@@ -719,6 +720,11 @@ export const controller = String.raw`(() => {
       ],
       polished("#080907", 0.21),
     );
+    if(tag==="vesper"){
+      ring(0,2.015,0,.211,.028,"#390714").rotation.x=P/2;
+      ring(0,-1.926,0,.573,.036,"#191512").rotation.x=P/2;
+      repeat(36,(_,a)=>ball(.593*Math.sin(a),-1.89,.593*Math.cos(a),.017,.055,.017,"#23201d"));
+    }
     const wrap = label(brand, "#f8e6c6", "#41131b");
     wrap.map.wrapS = T.RepeatWrapping;
     wrap.map.offset.x = 0.5;
@@ -847,6 +853,24 @@ export const controller = String.raw`(() => {
       yaw = tau;
       break;
     case "hi-fire": {
+      const garnish=group();
+      const tomato=new T.MeshStandardMaterial({color:"#ae2015",roughness:.28});
+      const basil=new T.MeshStandardMaterial({color:"#365729",roughness:.65});
+      const crumbs=new T.MeshStandardMaterial({color:"#eddbc1",roughness:.89});
+      repeat(19,(i,a)=>{
+        const leaf=i%3===1,fruit=i%6===0;
+        const item=new T.Mesh(ballGeo,fruit?tomato:leaf?basil:crumbs);
+        const r=fruit?.072:leaf?.044:.022;
+        item.scale.set(r,r*(leaf?2:1),leaf?.024:r);
+        garnish.add(item);
+        anim.push(()=>{
+          const q=progress;
+          item.position.set(Math.cos(a)*3.45+.15*Math.sin(18*q+i),
+            .27+Math.sin(a)*1.79+q*7,.55+Math.cos(i*9+q*12)*.66);
+          item.rotation.set(i+q*7,a+q*9,i*.87+q*6);
+          item.visible=q<.14;
+        });
+      });
       const crust=new T.CylinderGeometry(1.96,1.89,.22,112,1);
       const rim=mesh(crust,"#a95323",0,0,0);
       rim.rotation.x=P/2;
@@ -1217,7 +1241,7 @@ export const controller = String.raw`(() => {
       break;
     }
     case "protein-bars": {
-      const palette=["#c8d44e","#c263be","#f4c546","#83ce83","#f39e7a","#8fb1ef","#d5ad68"];
+      const palette=["#edd492","#d5d8eb","#f3c86a","#9eddb8","#ec9a76","#f4d680","#c7ccdf"];
       const wrappers=palette.map((tone,i)=>parts(0,0,0,()=>{
         const art=label(brand,tone);
         const ctx=art.map.image.getContext("2d");
@@ -1230,6 +1254,10 @@ export const controller = String.raw`(() => {
         ctx.font="bold 17px Arial";
         ctx.fillText(main.querySelector("small").textContent,128,443,202);
         ctx.translate(128,308);ctx.rotate(-.38);
+        ctx.fillStyle="#27432a";
+        for(let k=0;k<6;k++){
+          ctx.rotate(P/3);ctx.beginPath();ctx.ellipse(0,65,9,22,.4,0,tau);ctx.fill();
+        }
         ctx.fillStyle="#522516";ctx.fillRect(-89,-51,178,102);
         repeat(170,()=>{ctx.fillStyle=["#eeb970","#a56238","#72311c","#411e16"][Math.floor(rnd()*4)];
           ctx.beginPath();ctx.ellipse(rnd()*164-82,rnd()*90-45,3+rnd()*6,4,rnd()*P,0,tau);ctx.fill();});
@@ -1680,6 +1708,16 @@ export const controller = String.raw`(() => {
     case "aglow": {
       const tint=new T.MeshStandardMaterial({color:"#ffedc2",emissive:"#ffb449",emissiveIntensity:.9,roughness:.16});
       const bulb=ball(0,.26,0,.73,.74,.73,tint);
+      const cage=parts(0,.26,0,()=>{
+        repeat(24,(_,a)=>{
+          const path=new T.CatmullRomCurve3(Array.from({length:17},(_,j)=>{
+            const v=j/16,r=.18+.71*Math.pow(Math.sin(P*v),.68);
+            return new T.Vector3(r*Math.sin(a),.82-1.64*v,r*Math.cos(a));
+          }));
+          mesh(new T.TubeGeometry(path,32,.009,6,false),"#b99b62",0,0,0);
+        });
+        for(const y of [-.82,.82])ring(0,y,0,.18,.018,gold).rotation.x=P/2;
+      });
       const cord=cyl(0,2.15,0,.03,3.4,"#a97f41");
       cyl(0,1.08,0,.18,.35,gold);
       const ribs=parts(0,0,0,()=>{
@@ -1699,6 +1737,8 @@ export const controller = String.raw`(() => {
         light.intensity=dim*18;
         main.style.setProperty("--glow",String(dim));
         const open=fade(progress,.25,.41);
+        cage.rotation.y=progress*2+dx*.4;
+        cage.scale.setScalar(.84-.75*open);
         ribs.scale.setScalar(.015+open*(.61+spread*.61));
         ribs.rotation.x=.22+dy*.51;
         root.rotation.set(.11,dx*.28,0);
@@ -1794,6 +1834,10 @@ export const controller = String.raw`(() => {
         bunch.rotation.set(.13+.04*Math.sin(t),dx*.4+.105*Math.sin(q*tau*5),.025*Math.sin(t));
         bunch.position.y=-1.59*end;
         drift.rotation.z=q*7+t*.07;
+        drift.children.forEach((petal,i)=>{
+          petal.rotation.x=i*.72+.28*dx;
+          petal.rotation.y=i*.39+.23*dy;
+        });
         drift.scale.setScalar(1-.94*Math.exp(-(((q-.087)/.034)**2))+.85*reveal+.95*end);
       });
       break;
@@ -2023,6 +2067,8 @@ export const controller = String.raw`(() => {
           "#783f21",
         );
         m.rotation.z = a * 2;
+        const groove=new T.CatmullRomCurve3([-.9,-.45,0,.45,.9].map(x=>new T.Vector3(x,.08*Math.sin(x*4),Math.sqrt(1-x*x))));
+        m.add(new T.Mesh(new T.TubeGeometry(groove,16,.055,6,false),new T.MeshStandardMaterial({color:"#301407"})));
       });
       yaw = tau;
       break;
@@ -2032,7 +2078,7 @@ export const controller = String.raw`(() => {
           new T.Vector3(-2.5, Math.sin(a) * 2, Math.cos(a)),
           new T.Vector3(-0.6, Math.cos(a) * 0.46, Math.sin(a)),
           new T.Vector3(1.46, 0, 0),
-          new T.Vector3(2.65, Math.cos(a) * 0.26, 0),
+          new T.Vector3(2.65, Math.cos(a) * .26, 0),
         ]);
         mesh(
           new T.TubeGeometry(path, 28, 0.012, 4, false),
@@ -2052,7 +2098,7 @@ export const controller = String.raw`(() => {
         model.rotation.x=t*.18;
         strands.forEach((m,i)=>{
           const a=i*tau/62;
-          m.scale.set(1.45-.97*iris,1-beam*.985,1-beam*.985);
+          m.scale.set(1.45-.97*iris,(1-beam*.985)*(1-.06*beam*dx*Math.sin(a*2)),1-beam*.985);
           m.rotation.z=iris*a;
           m.position.set(iris*2.1*Math.cos(a),iris*2.1*Math.sin(a),0);
           m.visible=q>.04+i*.0015;
@@ -2075,8 +2121,33 @@ export const controller = String.raw`(() => {
       for (let j of [-1, 1])
         cyl(-1.16 + j * 0.79, -1.74, 0.6, 0.45, 0.3, dark).rotation.x = P / 2;
       line([-1.4, -1, 0], [1.03, 2, 0], 0.17, dark);
+      // Glazed operator cab, telescopic piston and independent lifting frame.
+      box(-1.1,-.72,0,.65,.57,.99,"#1d444b");
+      box(-1.1,-.72,.51,.54,.46,.03,"#86afb0");
+      box(-1.1,-.42,0,.77,.07,1.09,dark);
+      line([-1.32,-.98,.55],[-1.36,-.43,.55],.029,dark);
+      line([-.5,-1.05,.28],[-.34,.27,.28],.062,silver);
+      for(const side of [-1,1]){
+        const x=-1.16+side*.79;
+        cyl(x,-1.74,.78,.23,.05,silver).rotation.x=P/2;
+        repeat(8,(_,a)=>ball(x+.16*Math.cos(a),-1.74+.16*Math.sin(a),.82,.023,.023,.018,dark));
+      }
       let cargo = box(1.03, 0.93, 0, 1.52, 1.25, 1.24, label(brand, "#17487b"));
-      anim.push((p) => (cargo.position.y = 1.25 - 0.38 * p));
+      const frame=parts(0,0,0,()=>{
+        box(0,.69,0,1.64,.08,.65,"#31373a");
+        repeat(15,i=>box(-.69+.099*i,0,.63,.014,1.2,.029,"#143a68"));
+        for(const side of [-1,1]){
+          box(.73*side,0,.65,.046,1.25,.044,silver);
+          box(0,.596*side,.64,1.5,.038,.04,"#102546");
+        }
+      });
+      anim.push((p)=>{
+        const lift=fade(progress,.03,.24),sway=Math.sin(lift*P);
+        cargo.position.set(1.03+.012*dx,1.25-.38*p+.02*sway*dy,0);
+        cargo.rotation.z=-.018*sway*dx;
+        frame.position.copy(cargo.position);
+        frame.rotation.copy(cargo.rotation);
+      });
       yaw = 0.41;
       break;
     case "renaissance-film":
@@ -2149,6 +2220,11 @@ export const controller = String.raw`(() => {
   const front = parent;
   switch (tag) {
     case "windrose": {
+      // Ventilated hub rotors on the front and rear wheels.
+      for(const sign of [-1,1]){
+        ring(sign*1.38,-.54,.095,.16,.009,steel);
+        repeat(5,(_,a)=>line([sign*1.38,-.54,.095],[sign*1.38+.16*Math.sin(a),-.54+.16*Math.cos(a),.095],.006,steel));
+      }
       const gear = parts(-0.28, -0.54, 0.14, () => {
         ring(0, 0, 0, 0.29, 0.024, steel);
         repeat(
@@ -3201,7 +3277,8 @@ export const controller = String.raw`(() => {
       camera.lookAt(0,0,0);
     }
     if(tag==="monsoon"){
-      const hill=(u,v)=>Math.pow(v,1.6)*3.4+.36*Math.sin(u*7)*v+.12*Math.cos(v*19+u*13);
+      const hill=(u,v)=>Math.pow(v,1.6)*3.4+.36*Math.sin(u*7)*v+.12*Math.cos(v*19+u*13)
+        +v*(.083*Math.sin(u*41+v*13)*Math.cos(v*24)+.037*Math.sin(119*u+51*v));
       for(let i=0;i<2;i++){
         const side=patch(i,i?295:-25,60,370,163,-4,hill);
         const pos=side.geometry.attributes.position;
@@ -3219,7 +3296,7 @@ export const controller = String.raw`(() => {
         }
       }
       patch(2,-15,185,670,195,.05,(u,v)=>v*3+.23*Math.cos(u*12)*v);
-      anim.push(()=>{root.visible=false;setView(progress);stage.rotation.y=dx*.046;});
+      anim.push(()=>{root.visible=false;setView(progress);stage.rotation.y=dx*.046+.012*Math.sin(progress*tau);});
     }
     if(tag==="rann-mahal"){
       const distant=patch(6,-18,-20,676,215,-6);
@@ -3228,7 +3305,17 @@ export const controller = String.raw`(() => {
       panorama.add(distant,field);
       patch(4,-14,13,668,62,-5);
       patch(0,193,49,255,128,-3,(u,v)=>.09*Math.cos(14*u*P));
-      patch(1,157,164,322,97,-2,(u,v)=>v*2);
+      const pool=patch(1,157,164,322,97,-2,(u,v)=>v*2);
+      const waterUV=pool.geometry.attributes.uv,baseUV=waterUV.array.slice();
+      anim.push((p,t)=>{
+        if(!stage.visible)return;
+        for(let i=0;i<waterUV.count;i++){
+          const u=baseUV[2*i],v=baseUV[2*i+1];
+          const edge=Math.sin(P*u)*Math.sin(P*v);
+          waterUV.setX(i,u+.003*edge*Math.sin(v*81+t*1.8+progress*14+u*4));
+        }
+        waterUV.needsUpdate=true;
+      });
       for(let i=0;i<2;i++){
         patch(3,i?442:-33,87,231,181,-2,(u,v)=>v*2.4+.22*Math.cos(u*P*10),!i);
         patch(0,i?386:-12,247,267,150,.08,(u,v)=>.1*Math.sin(u*50));
@@ -3259,7 +3346,16 @@ export const controller = String.raw`(() => {
       for(const [x,y,sx,sy] of [[0,1.49,.16,.18],[0,1.11,.27,.35],[-.31,1.04,.07,.38],[.31,1.04,.07,.38],[-.14,.54,.11,.42],[.14,.54,.11,.42]]){
         const m=new T.Mesh(ballGeo,shell);m.scale.set(sx,sy,.16);m.position.set(x,y,0);suit.add(m);
       }
+      const visor=new T.Mesh(ballGeo,new T.MeshStandardMaterial({color:"#b78a46",metalness:.74,roughness:.17}));
+      visor.scale.set(.139,.104,.086);visor.position.set(0,1.5,.116);suit.add(visor);
+      const pack=new T.Mesh(new T.BoxGeometry(.52,.64,.26),shell);
+      pack.position.set(0,1.1,-.19);suit.add(pack);
+      for(const side of [-1,1]){
+        const boot=new T.Mesh(new T.BoxGeometry(.21,.16,.39),shell);
+        boot.position.set(.14*side,.18,.043);suit.add(boot);
+      }
       suit.position.set(0,-.39,1.45);
+      anim.push(()=>{suit.rotation.y=.22*Math.sin((progress-.4)*14)+dx*.31;});
       const peak=new T.Mesh(new T.IcosahedronGeometry(1,1),new T.MeshBasicMaterial({color:0x08090e}));
       peak.scale.set(1.17,.52,.46);peak.position.set(0,-.66,1.4);stage.add(peak);
       const gallery=group();
@@ -3573,7 +3669,7 @@ export const controller = String.raw`(() => {
       navigation.lastElementChild.disabled=step===3;
     }
     frameShot(progress);
-    renderSubject(renderer,scene,camera,sculpted?.assembly.visible ? sculpted.assembly : model,progress);
+    drawMaterials();
     host.dataset.progress = progress.toFixed(3);
     if (!reduce.matches) frame = requestAnimationFrame(draw);
   }
@@ -3632,7 +3728,38 @@ export const controller = String.raw`(() => {
       const startPhoto=()=>{try{setupPhoto()}catch{/* Keep the static photo on low-memory devices. */}};
       if(photo.complete)startPhoto();else photo.addEventListener("load",startPhoto,{once:true});
     }
+  const balance=(${JSON.stringify(materialBalance)})[tag];
+  const paints=[],gain=new T.Color();
+  function drawMaterials(){
+    const render=()=>renderSubject(renderer,scene,camera,sculpted?.assembly.visible ? sculpted.assembly : model,progress);
+    if(!balance || !paints.length)return render();
+    const q=Math.min(12,Math.max(progress*12,0)),i=Math.min(11,Math.floor(q));
+    const t=fade(q,i,i+1);
+    gain.fromArray(balance[i].map((v,k)=>v+(balance[i+1][k]-v)*t));
+    try{
+      for(const [m,color,emission] of paints){
+        color.copy(m.color);
+        m.color.multiply(gain);
+        if(emission){emission.copy(m.emissive);m.emissive.multiply(gain)}
+      }
+      render();
+    }finally{
+      for(const [m,color,emission] of paints){
+        m.color.copy(color);
+        if(emission)m.emissive.copy(emission);
+      }
+    }
+  }
   function firstPaint(){
+    if(balance){
+      const painted=new Set();
+      scene.traverse(node=>{
+        const m=node.material;
+        if(!m?.color || painted.has(m))return;
+        painted.add(m);
+        paints.push([m,m.color.clone(),m.emissive?.clone()]);
+      });
+    }
     draw(0);
     host.classList.add("ready");
   }

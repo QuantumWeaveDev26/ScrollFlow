@@ -70,9 +70,31 @@ export const subjectGeometry = String.raw`
       });
     }
     if(tag==="fluxora"){skin.color.setScalar(.25);skin.emissiveIntensity=.63;}
+    // Sample local height changes from the printed surface. Remove the
+    // low-frequency lighting gradient so shadows don't become deep cavities.
+    const relief={mire:.45,odaline:.52,house:.36,dipt:1.05,"last-train":.86,splash:1.1,
+      coldfront:.9,ondine:.23,concave:.12,saanjh:.4,otis:.31,fluxora:.27,visor:.24,"moss-island":1.7}[tag];
+    let heightAt;
+    const fine=tag==="moss-island"||tag==="fluxora"||tag==="house";
+    if(relief){
+      const raster=document.createElement("canvas");
+      const w=raster.width=bitmap.width,h=raster.height=bitmap.height;
+      const ctx=raster.getContext("2d");
+      ctx.drawImage(bitmap,0,0);
+      const pixels=ctx.getImageData(0,0,w,h).data;
+      const light=(i,j)=>{
+        const k=(Math.max(0,Math.min(h-1,j))*w+Math.max(0,Math.min(w-1,i)))*4;
+        return (.21*pixels[k]+.72*pixels[k+1]+.07*pixels[k+2])/255;
+      };
+      heightAt=(u,v)=>{
+        const i=Math.round(u*(w-1)),j=Math.round(v*(h-1)),d=Math.max(2,Math.round(w*.021));
+        return light(i,j)-.25*(light(i-d,j)+light(i+d,j)+light(i,j-d)+light(i,j+d));
+      };
+      skin.bumpScale*=fine?.55:1.35;
+    }
     const unit=6.17/180;
     for(const [offset,sections] of data.parts){
-      const uCount=72, vCount=116,vertices=[],uv=[],indices=[];
+      const uCount=fine?128:72, vCount=fine?144:116,vertices=[],uv=[],indices=[];
       const first=sections[0][0],last=sections.at(-1)[0];
       for(let v=0;v<=vCount;v++){
         const y=first+(last-first)*v/vCount;
@@ -101,6 +123,7 @@ export const subjectGeometry = String.raw`
               depth+=(nose*8-3*sockets)*nz;
             }
           }
+          if(heightAt && nz>0)depth+=nz*nz*relief*heightAt((x-data.x)/data.w,(y-data.y)/data.h);
           const z=depth+offset*3;
           // Compensate perspective at the initial camera position.
           const correction=1-z*unit/9;

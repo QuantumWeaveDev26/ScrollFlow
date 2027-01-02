@@ -23,3 +23,18 @@ This process keeps live geometry and editable content. It cannot recover occlude
 Run `npm run correct:subjects` with the same reference pack after the camera and lighting pass. This builds and captures the current release, renders four bounded alternatives per stop, then finds a low-error sequence with a penalty for abrupt changes. Each profile stores fractional width, height and depth adjustments, yaw in radians and a texture intensity adjustment. Mapped materials receive a corresponding diffuse, emission and bump adjustment when available. These are corrections to existing meshes and maps. They cannot replace missing geometry or source artwork.
 
 The chosen profiles are interpolated during scrolling and restored after each render. A second build and capture checks the saved profiles against the original release. Inspect `data/lighting/subjectFinal.html` alongside its PNGs. Failed verification restores `src/lib/subjectTracks.json`. Static references cannot validate motion. Run `python -B scripts/test_subjects.py` for the path selection tests.
+
+## Material response
+
+After a build, the following local example estimates linear RGB multipliers for two scenes from the same original reference pack.
+
+```sh
+node scripts/capture-lighting.cjs materialBase windrose envoi
+node scripts/capture-lighting.cjs materialProbe windrose envoi
+python -B scripts/fit_materials.py materialBase windrose envoi
+python -B scripts/test_materials.py
+```
+
+The second render attenuates material colors and emission to 64% in linear space. The fitter uses the observed pixel response to estimate 13 RGB keys per scene. It limits each multiplier to 0.76?1.24 and penalizes abrupt changes and unnecessary deviations from white. It writes suggestions to `data/material-candidates.json`. Merge only the named keys under test into `src/lib/materialBalance.json`, rebuild, and compare actual captures against the previous build. An estimate can be wrong when shading clips or surfaces move. Retain neutral keys where the estimate makes the result worse.
+
+The controller interpolates these keys on scroll and restores the original colors after drawing. The correction leaves HTML text, background CSS and the source artwork intact. The selected color keys depend on the geometry and lighting used during the fit.

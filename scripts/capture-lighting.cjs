@@ -43,6 +43,11 @@ async function run(p, { slug, video, poster }) {
         "    draw(0);",
         "    window.pose=q=>{target=q;visible=true;draw(0)};draw(0);",
       );
+  if (mode === "materialProbe" || mode === "materialBase") {
+    const factor = mode === "materialProbe" ? .64 : 1;
+    html = html.replace(/const balance=[^;]+;/, "const balance=Array(13).fill([" + [factor,factor,factor] + "]);");
+    if (!html.includes("const balance=Array(13)")) throw Error("Missing material control");
+  }
   if (mode === "shapeTrial") {
     if (!html.includes("const subjectKeys=")) throw Error("Missing subject controller");
     html = html.replace(/const subjectKeys=[^;]+;/, "const subjectKeys=window.trialKeys=[];");
