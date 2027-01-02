@@ -1,3 +1,4 @@
+import { subjectMotion } from "./subjectMotion";
 import { lightRig } from "./lightRig";
 import lighting from "./sceneLighting.json";
 import { ink } from "./sprigInk";
@@ -350,11 +351,12 @@ const scene = String.raw`
   opening.scale.set(1.25, 1, 1);
   opening.rotation.x = -Math.PI / 2;
   opening.position.set(0, 178.2, 36);
+  ${subjectMotion}
   function render(i, angle, pitch = 0.062) {
     steel.uniforms.pigment.value.set(palettes[i][0]);
     label.material.map = maps[i];
     can.rotation.set(pitch, angle, 0);
-    renderer.render(world, cam);
+    renderSubject(renderer,world,cam,can,Number(figure.dataset.progress));
   }
   function paint(g, x, y, w, h, angle, alpha) {
     g.save();

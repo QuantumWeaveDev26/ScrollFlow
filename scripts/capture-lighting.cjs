@@ -43,6 +43,10 @@ async function run(p, { slug, video, poster }) {
         "    draw(0);",
         "    window.pose=q=>{target=q;visible=true;draw(0)};draw(0);",
       );
+  if (mode === "shapeTrial") {
+    if (!html.includes("const subjectKeys=")) throw Error("Missing subject controller");
+    html = html.replace(/const subjectKeys=[^;]+;/, "const subjectKeys=window.trialKeys=[];");
+  }
   await p.goto("about:blank");
   await p.setContent(html, { waitUntil: "domcontentloaded" });
   await p.addStyleTag({
@@ -77,13 +81,19 @@ async function run(p, { slug, video, poster }) {
         .resize(320, 180, { fit: "fill" })
         .png()
         .toFile(file + "-ref.png");
-    const got = await p.evaluate((q) => {
-      window.pose(q);
-      return Number(document.querySelector("figure").dataset.progress);
-    }, q);
-    if (!(Math.abs(got - q) < 0.002))
-      throw Error("wrong position " + got + " expected " + q);
-    await p.screenshot({ path: file + "-" + mode + ".png" });
+    const trials = mode === "shapeTrial"
+      ? Object.entries(require("./shapeTrials.json"))
+      : [[mode, null]];
+    for (const [stage, values] of trials) {
+      const got = await p.evaluate(({ q, values }) => {
+        if (values) window.trialKeys.splice(0, 13, ...Array(13).fill(values));
+        window.pose(q);
+        return Number(document.querySelector("figure").dataset.progress);
+      }, { q, values });
+      if (!(Math.abs(got - q) < 0.002))
+        throw Error("wrong position " + got + " expected " + q);
+      await p.screenshot({ path: file + "-" + stage + ".png" });
+    }
   }
   console.log("OK", slug);
 }

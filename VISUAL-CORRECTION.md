@@ -17,3 +17,9 @@ Use the project Node dependencies, Chrome, Python 3 with NumPy and Pillow, and t
 The colour and edge measure combines mean absolute RGB error at 80 × 45 with 0.3 times the error in horizontal edge strength. Lower is better. The 0.02 stability tolerance is for repeat captures of unchanged poses. Scores are calibration measurements, not percentages or proof of a match on unseen frames.
 
 This process keeps live geometry and editable content. It cannot recover occluded surfaces, infer exact transitions between samples, measure touch behavior, or establish motion from static references. Run the browser interaction tests independently.
+
+## Model correction
+
+Run `npm run correct:subjects` with the same reference pack after the camera and lighting pass. This builds and captures the current release, renders four bounded alternatives per stop, then finds a low-error sequence with a penalty for abrupt changes. Each profile stores fractional width, height and depth adjustments, yaw in radians and a texture intensity adjustment. Mapped materials receive a corresponding diffuse, emission and bump adjustment when available. These are corrections to existing meshes and maps. They cannot replace missing geometry or source artwork.
+
+The chosen profiles are interpolated during scrolling and restored after each render. A second build and capture checks the saved profiles against the original release. Inspect `data/lighting/subjectFinal.html` alongside its PNGs. Failed verification restores `src/lib/subjectTracks.json`. Static references cannot validate motion. Run `python -B scripts/test_subjects.py` for the path selection tests.

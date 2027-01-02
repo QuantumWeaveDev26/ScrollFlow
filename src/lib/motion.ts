@@ -1,3 +1,4 @@
+import { subjectMotion } from "./subjectMotion";
 import { lightRig } from "./lightRig";
 import { subjectGeometry } from "./subjectGeometry";
 // Self-contained scene controller for exported HTML. Only reads textContent for texture labels.
@@ -3311,6 +3312,7 @@ export const controller = String.raw`(() => {
     };
   });
   ${subjectGeometry}
+  ${subjectMotion}
   const reduce = matchMedia("(prefers-reduced-motion:reduce)");
   let target = 0,
     progress = 0,
@@ -3571,7 +3573,7 @@ export const controller = String.raw`(() => {
       navigation.lastElementChild.disabled=step===3;
     }
     frameShot(progress);
-    renderer.render(scene, camera);
+    renderSubject(renderer,scene,camera,sculpted?.assembly.visible ? sculpted.assembly : model,progress);
     host.dataset.progress = progress.toFixed(3);
     if (!reduce.matches) frame = requestAnimationFrame(draw);
   }
