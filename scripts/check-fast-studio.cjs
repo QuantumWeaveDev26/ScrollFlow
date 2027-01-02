@@ -68,6 +68,20 @@ mock.listen(18488, "127.0.0.1", async () => {
     });
     assert.equal(plan.name, "Hearth");
     assert.equal(plan.headline, "Daily bread");
+    const bakery = await build({
+      copyOnly: true,
+      prompt: "A website for a bakery with bread, pastries and cakes.",
+    });
+    assert.deepEqual(
+      [bakery.service1, bakery.service2, bakery.service3],
+      ["Bread", "Pastries", "Cakes"],
+    );
+    for (const prompt of [
+      "A website for a bakery with forms, images and videos.",
+      "A website for a bakery with bread, pastries and cakes. Write in Hindi.",
+    ]) {
+      assert.equal((await build({ copyOnly: true, prompt })).service1, "Test");
+    }
     const { scene } = await build({});
     assert.equal(scene.elements.length, 4);
     assert.equal(scene.elements[2].shape, "ridge");

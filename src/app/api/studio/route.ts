@@ -52,6 +52,7 @@ export async function POST(req: Request) {
     for (const [field, value] of [
       ["name", input.brand],
       ["headline", input.headline],
+      ["button", input.button],
     ] as const) {
       if (typeof value === "string" && value.trim() && value.length <= 120)
         fixed[field] = value.trim();
@@ -66,6 +67,50 @@ export async function POST(req: Request) {
     copyOnly &&
     typeof input.scope === "string" &&
     Object.hasOwn(scopes, input.scope);
+  // Keep explicit language and wording requests on the full generation path.
+  const simpleEnglish =
+    !limited &&
+    !input.current &&
+    !input.existing &&
+    /^[\x20-\x7e\r\n\t]+$/.test(input.prompt) &&
+    /\b(?:a website|website for|our|we|with|an? [a-z]+ business)\b/i.test(
+      input.prompt,
+    ) &&
+    !/\b(?:translate|language|write|in [a-z]+ language|heading|button|cta|wording|section|label|exact|named|call to action|spanish|french|portuguese|german|italian|hindi|kannada|tamil|telugu|arabic|chinese|japanese|korean)\b/i.test(
+      input.prompt,
+    );
+  if (simpleEnglish) {
+    fixed.services = "What we offer";
+    fixed.closing = "Get in touch";
+    if (copyOnly) fixed.secondary = "Explore more";
+    else fixed.aboutTitle = "Our story";
+  }
+  // When the user supplied three short offerings, keep them verbatim.
+  const list =
+    simpleEnglish &&
+    input.prompt.match(
+      /\b(?:offering|selling|services:|products:|(?:shop|store|bakery|restaurant|cafe|salon|studio|agency|clinic|business|company|firm) with) +([a-z][a-z -]{1,35}), +([a-z][a-z -]{1,35}),? +and +([a-z][a-z -]{1,35})(?:[.!\n]|$)/i,
+    );
+  if (
+    list &&
+    list
+      .slice(1)
+      .every(
+        (v: string) =>
+          v.trim().split(/\s+/).length <= 4 &&
+          !/\b(?:and|for|to|with|in|at|by|from|on|using|no|not|without|or|effects?|pages?|animations?|dark|light|backgrounds?|colors?|colours?|fonts?|red|blue|green|black|white|layout|images?|videos?|galleries|gallery|menus?|contact|forms?|scrolling|scroll|about|pricing|hero|home|testimonials?|faq|login|sign up|dashboard|buttons?)\b/i.test(
+            v,
+          ),
+      )
+  ) {
+    list
+      .slice(1)
+      .forEach(
+        (v: string, i: number) =>
+          (fixed["service" + (i + 1)] =
+            v.trim()[0].toUpperCase() + v.trim().slice(1)),
+      );
+  }
   const requested = (limited ? scopes[input.scope] : copyKeys).filter(
     (k: string) => !(k in fixed),
   );
@@ -134,7 +179,7 @@ export async function POST(req: Request) {
               elements: {
                 type: "array",
                 minItems: 4,
-                maxItems: 7,
+                maxItems: 6,
                 items: {
                   type: "string",
                   enum: [
@@ -167,7 +212,7 @@ export async function POST(req: Request) {
       ? " Include appTitle and columns, an array of short field labels for the record type being managed. Do not include status, passwords or private credentials."
       : "") +
     (visual
-      ? " Compose an original layered poster for this brand in scene. Choose sky and 4 to 7 complementary shape names in elements from background to foreground. Start with a focal shape in the upper right of the canvas. Use coherent landscape or abstract shapes."
+      ? " Compose an original layered poster for this brand in scene. Choose sky and 4 to 6 complementary shape names in elements from background to foreground. Start with a focal shape in the upper right of the canvas. Use coherent landscape or abstract shapes."
       : "");
   const system =
     "You design compelling multi-page websites. Return only one JSON object. Allowed fields: " +
@@ -176,7 +221,7 @@ export async function POST(req: Request) {
     ". Use the JSON schema types. No HTML. Use concrete, concise copy in the requested language. Never output field instructions or placeholders. No claims about origin, customer counts, dates, event schedules or history unless supplied. Never invent reviews, metrics, prices, dates, delivery timelines, guarantees, availability or contact details. Answer FAQs using only supplied facts. " +
     (edit
       ? "Return ONLY changed fields. Preserve everything else. For service or FAQ edits return the complete group."
-      : "Write ALL required fields. Keep headline under 9 words, story under 26 words and other values under 12 words. Use distinct, specific service names.");
+      : "Write ALL required fields. Keep headline under 9 words, story under 18 words and other values under 9 words. Use distinct, specific service names.");
   const generate = async (abort: AbortSignal) => {
     try {
       const signal = AbortSignal.any([abort, AbortSignal.timeout(180000)]);
@@ -193,7 +238,7 @@ export async function POST(req: Request) {
             signal,
             body: JSON.stringify({
               model: "local",
-              temperature: attempt ? 0.2 : 0.55,
+              temperature: attempt ? 0.2 : 0.42,
               max_tokens: 1450,
               response_format: {
                 type: "json_object",
@@ -203,11 +248,20 @@ export async function POST(req: Request) {
                     ? Object.fromEntries(
                         requested.map((k) => [k, { type: "string" }]),
                       )
-                    : { ...properties, ...extras },
+                    : {
+                        ...Object.fromEntries(
+                          Object.entries(properties).filter(
+                            ([k]) => !(k in fixed),
+                          ),
+                        ),
+                        ...extras,
+                      },
                   required: copyOnly
                     ? requested
                     : [
-                        ...(edit ? [] : keys.slice(0, -1)),
+                        ...(edit
+                          ? []
+                          : keys.slice(0, -1).filter((k) => !(k in fixed))),
                         ...Object.keys(extras),
                       ],
                   additionalProperties: false,
@@ -224,10 +278,20 @@ export async function POST(req: Request) {
                         ? "Rewrite only " +
                           requested.join(", ") +
                           " as concise website copy in the requested language. Return one JSON object. Preserve supplied facts. No invented claims or offers."
-                        : "Write only website copy for the business in the brief. Use their language. Return JSON with name (brand), label (category), headline (up to 7 words), intro (one sentence), button (short contact action), secondary (short link to highlights), services (section heading), three distinct service titles with matching detail sentences, and closing (contact heading). Do not invent prices, contact details, metrics, reviews or guarantees. Use 1-3 words per title and 6-10 words per sentence.")
+                        : "Write only website copy for the business in the brief. Use their language. Return JSON with name (brand), label (category), headline (up to 7 words), intro (one sentence), button (short contact action), secondary (short link to highlights), services (section heading), three distinct service titles with matching detail sentences, and closing (contact heading). Do not invent prices, contact details, metrics, reviews or guarantees. Use 1-3 words per title and 5-8 words per sentence.")
                     : system,
                 },
-                { role: "user", content: raw },
+                {
+                  role: "user",
+                  content: fixed.service1
+                    ? JSON.stringify({
+                        ...input,
+                        supplied: fixed,
+                        instruction:
+                          "Write detail1 about service1, detail2 about service2 and detail3 about service3. Each is a distinct short descriptive sentence, never a heading or button.",
+                      })
+                    : raw,
+                },
               ],
             }),
           },
@@ -240,7 +304,7 @@ export async function POST(req: Request) {
         const content = (await res.json()).choices[0].message.content;
         try {
           const plan = JSON.parse(content);
-          if (copyOnly) Object.assign(plan, fixed);
+          Object.assign(plan, fixed);
           if (!copyOnly && visual && Array.isArray(plan?.scene?.elements)) {
             // Decode compact model choices into the existing editable scene format.
             const layers = [

@@ -1,3 +1,4 @@
+import { recentPlan, rememberPlan } from "@/lib/recentPlan";
 import { Releases } from "./Releases";
 import { useState, useRef, useEffect } from "react";
 import type { BuilderProject } from "@/lib/builderExport";
@@ -75,17 +76,23 @@ export function Studio({
         await publish(project, controller, redesign);
         return;
       }
-      const response = await fetch("/api/studio", {
-        method: "POST",
-        signal: controller.signal,
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          prompt: brief,
-          current: fresh ? undefined : briefContext(project),
-        }),
+      const body = JSON.stringify({
+        prompt: brief,
+        current: fresh ? undefined : briefContext(project),
       });
-      const { plan, error } = await response.json();
+      const cached = fresh ? recentPlan(body) : null;
+      const { plan, error } = cached
+        ? { plan: cached }
+        : await (
+            await fetch("/api/studio", {
+              method: "POST",
+              signal: controller.signal,
+              headers: { "Content-Type": "application/json" },
+              body,
+            })
+          ).json();
       if (error) throw Error(error);
+      if (fresh && !cached) rememberPlan(body, plan);
       const next = applyPlan(project, plan, fresh, brief);
       if (JSON.stringify(next) === JSON.stringify(project))
         throw Error(

@@ -300,7 +300,9 @@ body.directed .journey:has(figure.ready) .scene-nav{bottom:8px}
 [data-template=fluxora] .journey main{background:linear-gradient(166deg,#1e0e0a 15%,#95421c 51%,#f89437 54%,#40160e 55%,#100906 80%)}
 [data-template=aurora] .journey main figure{width:185%}
 [data-template=aurora] .journey main{background:radial-gradient(ellipse 39% 53% at 59% 68%,#efb856a8,transparent),linear-gradient(#173a47,#467276 53%,#272827 75%,#623a20 76%,#351d11)}
-[data-template=aurora] .journey main article{width:37%}
+[data-template=aurora] .journey main article{width:36%;left:6%;bottom:auto;top:25%}
+body.directed[data-template=aurora] .journey main article :is(h1,h2){font:400 5vw/.98 Arial;letter-spacing:-.055em}
+body.directed[data-template=aurora] .journey main article a{background:#111b;color:white}
 [data-template=dyenn] .journey main{background:linear-gradient(#78b5e4,#e2eff6 52%,#789650 53%,#53672c)}
 [data-template=dyenn] .journey main article h1{color:white}
 [data-template=stone-mill-matcha] .journey main{background:linear-gradient(120deg,#f3dfbe,transparent 30%),linear-gradient(#efe4d1 78%,#ceb188 79%,#f4dab4)}
@@ -467,7 +469,7 @@ body.directed .journey:has(figure.ready) .scene-nav{bottom:8px}
 [data-template=dipt] .journey main article h1{font:italic 1000 6.7vw/.92 Georgia}
 :is([data-template=dipt],[data-template=splash]) .journey main article{width:39%}
 [data-template=vesper] .journey main .word{white-space:normal;width:68%;font-size:11vw;line-height:.84;letter-spacing:-.075em;top:47%}
-body.directed[data-template=heliotrope] .journey main .word{white-space:normal;font:400 7vw/.92 Georgia;width:76%;columns:2;column-gap:34vw;letter-spacing:-.065em;text-align:center;top:42%;overflow-wrap:anywhere}
+body.directed[data-template=heliotrope] .journey main .word{white-space:normal;font:400 6.8vw/.94 Georgia;width:77%;columns:2;column-gap:35vw;letter-spacing:-.07em;text-align:center;top:42%;opacity:.75;overflow-wrap:anywhere}
 
 body.directed[data-template=heliotrope] .journey main article h1{font:400 2.4vw/1 Georgia}
 [data-template=fluxora] .journey main article h1{font:600 4.5vw/.95 Arial}

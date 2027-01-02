@@ -2,6 +2,12 @@
 // Front-facing UVs follow the measured outline. The hidden back is reconstructed.
 export const subjectGeometry = String.raw`
   let sculpted=null;
+  // Normalized yaw measured at each scroll stop, from right to left profile.
+  const marbleYaw=[0,.45,1,.48,0,.43,1,1,.46,.45,.42,0,0];
+  function marblePose(){
+    const q=progress*12,i=Math.min(11,Math.floor(q));
+    return marbleYaw[i]+(marbleYaw[i+1]-marbleYaw[i])*fade(q-i,0,1);
+  }
   const surfaceData=JSON.parse(document.body.dataset.subject||"null");
   async function buildSubject(data,pose=false){
     const source=Uint8Array.from(atob(data.ink),c=>c.charCodeAt(0));
@@ -19,7 +25,7 @@ export const subjectGeometry = String.raw`
       side:T.DoubleSide,alphaTest:.3,bumpMap:tex,bumpScale:pastry?.042:.012
     });
     if(tag==="heliotrope" && data.marble){
-      const [front,profile]=await Promise.all(data.marble.map(async ink=>{
+      const [front,profile,rightSide]=await Promise.all(data.marble.map(async ink=>{
         const bitmap=await createImageBitmap(new Blob([Uint8Array.from(atob(ink),c=>c.charCodeAt(0))],{type:"image/webp"}));
         const map=new T.Texture(bitmap);
         map.colorSpace=T.SRGBColorSpace;
@@ -27,12 +33,12 @@ export const subjectGeometry = String.raw`
         return map;
       }));
       const turn={value:0};
-      anim.push(()=>{turn.value=Math.sin(progress*P)**2;});
+      anim.push(()=>{turn.value=marblePose();});
       skin.onBeforeCompile=shader=>{
-        Object.assign(shader.uniforms,{front:{value:front},profile:{value:profile},turn});
-        shader.fragmentShader="uniform sampler2D front,profile;uniform float turn;\n"+shader.fragmentShader.replace(
+        Object.assign(shader.uniforms,{rightSide:{value:rightSide},front:{value:front},profile:{value:profile},turn});
+        shader.fragmentShader="uniform sampler2D front,profile,rightSide;uniform float turn;\n"+shader.fragmentShader.replace(
           "#include <map_fragment>",
-          "#include <map_fragment>\nvec3 ink=mix(texture2D(front,vMapUv).rgb,texture2D(profile,vMapUv).rgb,smoothstep(.51,.85,turn));diffuseColor.rgb=mix(diffuseColor.rgb,ink*.57,smoothstep(.05,.46,turn));"
+          "#include <map_fragment>\nvec3 ink=mix(texture2D(front,vMapUv).rgb,texture2D(profile,vMapUv).rgb,smoothstep(.51,.85,turn));diffuseColor.rgb=mix(texture2D(rightSide,vMapUv).rgb,ink,smoothstep(.05,.42,turn))*.81;"
         ).replace("#include <emissivemap_fragment>","totalEmissiveRadiance*=diffuseColor.rgb*1.35;");
       };
     }
@@ -264,7 +270,7 @@ export const subjectGeometry = String.raw`
         const peak=(a,b,w)=>Math.exp(-((x-a)**2+(z-b)**2)/w);
         const elevation=desert?0:4.5*peak(-3,-5,4)+3.5*peak(.5,-6,5)+2.8*peak(4,-1,6);
         const rough=.15*ridges+.18*grain;
-        pos.setY(i,desert?-.57+.014*ridges+.006*grain:1.54+elevation*(1+rough*.31)+rough*.06);
+        pos.setY(i,desert?-.57+.038*ridges+.018*grain:1.54+elevation*(1+rough*.31)+rough*.06);
         const color=new T.Color(desert?0x604027:elevation>.15?0x364534:0x466170);
         color.multiplyScalar(.74+rough+(desert?peak(-4,-3,8)*.7:0));
         colors.push(color.r,color.g,color.b);
@@ -280,8 +286,15 @@ export const subjectGeometry = String.raw`
       }
       assembly.add(terrain);
       if(desert){
-        const gate=new T.Mesh(new T.BoxGeometry(2.47,4.93,.1),new T.MeshBasicMaterial({color:0xe5b760}));
-        gate.position.set(-3.65,2.12,-3);gate.rotation.y=.34;gate.rotation.z=-.057;assembly.add(gate);
+        const portal=new T.BoxGeometry(2.25,5.28,.1);
+        const tint=[];
+        for(let i=0;i<portal.attributes.position.count;i++){
+          const c=new T.Color(portal.attributes.position.getY(i)>0?0xc89248:0xffdf85);
+          tint.push(c.r,c.g,c.b);
+        }
+        portal.setAttribute("color",new T.Float32BufferAttribute(tint,3));
+        const gate=new T.Mesh(portal,new T.MeshBasicMaterial({vertexColors:true}));
+        gate.position.set(-3.71,2.36,-3);gate.rotation.y=-.27;gate.rotation.z=-.03;assembly.add(gate);
         for(const [index,x,y,w,h] of [[0,-4.84,1.25,2.72,2.83],[1,-.94,1.69,6.21,3.67]]){
           const shell=new T.PlaneGeometry(w,h,52,24),points=shell.attributes.position;
           for(let j=0;j<points.count;j++){
@@ -318,10 +331,10 @@ export const subjectGeometry = String.raw`
       if(outro!==main.hasAttribute("data-outro"))main.toggleAttribute("data-outro",outro);
     }
     if(tag==="heliotrope"){
-      const turn=Math.sin(progress*P)**2;
-      assembly.rotation.set(dy*.2,dx*.36-.17*turn,0);
-      assembly.position.set(.15*turn+.14*Math.sin(progress*tau)**2,-.11*turn,0);
-      assembly.scale.setScalar(size*(1+.055*turn));
+      const turn=marblePose();
+      assembly.rotation.set(dy*.2,dx*.36-.08*turn,0);
+      assembly.position.set(.32*turn+.05,-.04*turn,0);
+      assembly.scale.setScalar(size*(1+.025*turn));
     }
     if(tag==="aurora")assembly.rotation.set(0,cycle*.08,0);
     assembly.position.set(0,tag==="mire"?wave*1.1:.07*cycle,0);

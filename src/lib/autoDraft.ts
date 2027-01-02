@@ -1,3 +1,4 @@
+import { recentPlan, rememberPlan } from "./recentPlan";
 import type { CatalogItem } from "@/data/catalog";
 import { defaults, templateSite, type Copy } from "./templateSite";
 
@@ -125,6 +126,7 @@ export async function prepareDraft(
     background: true,
     brand: exact.brandTitle,
     headline: exact.headline,
+    button: exact.primaryCta,
   });
   const request = (body: string, signal?: AbortSignal) =>
     fetch("/api/studio", {
@@ -138,10 +140,10 @@ export async function prepareDraft(
     const cached = JSON.parse(sessionStorage.getItem("sf-pending") || "null");
     if (cached?.body === body) ticket = cached.ticket;
   } catch {}
-  let response = await request(
-    ticket ? JSON.stringify({ ticket }) : body,
-    signal,
-  );
+  const recent = ticket ? null : recentPlan(body);
+  let response = recent
+    ? Response.json({ plan: recent })
+    : await request(ticket ? JSON.stringify({ ticket }) : body, signal);
   let data = await response.json();
   if (response.status === 410 && ticket) {
     sessionStorage.removeItem("sf-pending");
@@ -164,7 +166,7 @@ export async function prepareDraft(
             ? "Waiting for the next available writer…"
             : "Writing your website. You can refresh and resume in this tab.",
         );
-        await new Promise((done) => setTimeout(done, 1800));
+        await new Promise((done) => setTimeout(done, 950));
         signal.throwIfAborted();
         response = await request(JSON.stringify({ ticket }), signal);
         data = await response.json();
@@ -175,52 +177,55 @@ export async function prepareDraft(
     }
   }
   if (!response.ok) throw Error(data.error || "Could not write the draft.");
-  const results = [];
-  for (const [i, t] of candidates.entries()) {
-    status("Checking " + t.title + " on mobile, tablet and desktop…");
-    const copy = mergeCopy(defaults(t), data.plan);
-    copy.enquiries = /Website goal: Book appointments/i.test(brief)
-      ? "booking"
-      : "off";
-    if (exact.whatsapp) copy.whatsapp = exact.whatsapp.replace(/\D/g, "");
-    for (const k of ["brandTitle", "headline", "contactEmail", "primaryCta"])
-      if (exact[k]?.trim()) copy[k] = exact[k].trim();
-    try {
-      let penalty = await inspectLayout(templateSite(t, copy), signal);
-      if (
-        penalty > 3 &&
-        !exact.headline?.trim() &&
-        /[:|–—]/.test(copy.headline)
-      ) {
-        status("Checking a shorter headline on small screens…");
-        const shorter = {
-          ...copy,
-          headline: copy.headline.split(/[:|–—]/)[0].trim(),
-        };
+  const attempts = await Promise.all(
+    candidates.map(async (t, i) => {
+      status("Checking " + t.title + " on mobile, tablet and desktop…");
+      const copy = mergeCopy(defaults(t), data.plan);
+      copy.enquiries = /Website goal: Book appointments/i.test(brief)
+        ? "booking"
+        : "off";
+      if (exact.whatsapp) copy.whatsapp = exact.whatsapp.replace(/\D/g, "");
+      for (const k of ["brandTitle", "headline", "contactEmail", "primaryCta"])
+        if (exact[k]?.trim()) copy[k] = exact[k].trim();
+      try {
+        let penalty = await inspectLayout(templateSite(t, copy), signal);
         if (
-          shorter.headline.length >= 6 &&
-          !/\b(and|to|in|for|or|the|with|of|a|your)$/i.test(shorter.headline)
+          penalty > 3 &&
+          !exact.headline?.trim() &&
+          /[:|–—]/.test(copy.headline)
         ) {
-          const score = await inspectLayout(
-            templateSite(t, shorter),
-            signal,
-          ).catch(() => Infinity);
-          if (score < penalty) {
-            copy.headline = shorter.headline;
-            penalty = score;
+          status("Checking a shorter headline on small screens…");
+          const shorter = {
+            ...copy,
+            headline: copy.headline.split(/[:|–—]/)[0].trim(),
+          };
+          if (
+            shorter.headline.length >= 6 &&
+            !/\b(and|to|in|for|or|the|with|of|a|your)$/i.test(shorter.headline)
+          ) {
+            const score = await inspectLayout(
+              templateSite(t, shorter),
+              signal,
+            ).catch(() => Infinity);
+            if (score < penalty) {
+              copy.headline = shorter.headline;
+              penalty = score;
+            }
           }
         }
+        return { slug: t.slug, copy, score: penalty + i * 4 };
+      } catch (e) {
+        if (signal.aborted || selected) throw e;
       }
-      results.push({ slug: t.slug, copy, score: penalty + i * 4 });
-    } catch (e) {
-      if (signal.aborted || selected) throw e;
-    }
-  }
+    }),
+  );
+  const results = attempts.filter((r) => r !== undefined);
   if (!results.length)
     throw Error(
       "No layout passed. Shorten the headline or choose another template.",
     );
   signal.throwIfAborted();
+  if (!recent) rememberPlan(body, data.plan);
   const best = results.sort((a, b) => a.score - b.score)[0];
   return {
     ...best,
